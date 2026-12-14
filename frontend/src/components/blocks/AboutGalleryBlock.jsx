@@ -16,7 +16,6 @@ const AboutGalleryBlock = ({ backgroundImage, badgeText, title, description, gal
   const [currentIndex, setCurrentIndex] = useState(total * 10); 
   const [isTransitioning, setIsTransitioning] = useState(true);
 
-  // Sync index if total items change
   useEffect(() => {
     setCurrentIndex(total * 10);
   }, [total]);
@@ -53,17 +52,15 @@ const AboutGalleryBlock = ({ backgroundImage, badgeText, title, description, gal
   useEffect(() => {
     if (total === 0) return;
     
-    // Calculate boundaries. We reset if they drift 3 blocks away from the center.
     const minBound = total * 7;
     const maxBound = total * 13;
     
     if (currentIndex >= maxBound || currentIndex <= minBound) {
       const timer = setTimeout(() => {
         setIsTransitioning(false);
-        // Snap perfectly back to the center block, keeping their exact relative position
         const offset = currentIndex % total;
         setCurrentIndex(total * 10 + offset);
-      }, 700); // Wait for the CSS transition to finish before snapping
+      }, 700); 
       return () => clearTimeout(timer);
     }
   }, [currentIndex, total]);
@@ -77,7 +74,6 @@ const AboutGalleryBlock = ({ backgroundImage, badgeText, title, description, gal
     }
   }, [isTransitioning]);
 
-  // Card width 180px + Gap 18px = 198px per card step
   const cardStep = 198;
   const translateXValue = `translateX(-${currentIndex * cardStep}px)`;
 
