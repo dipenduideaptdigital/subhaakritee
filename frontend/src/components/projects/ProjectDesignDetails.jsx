@@ -1,5 +1,4 @@
 import React from 'react';
-import { Image } from 'lucide-react';
 
 const ProjectDesignDetails = ({ project }) => {
   if (!project) return null;
@@ -19,11 +18,11 @@ const ProjectDesignDetails = ({ project }) => {
   ];
 
   return (
-    <div className="container mx-auto px-3 md:px-10 lg:px-15 max-w-[1400px] pb-10 font-sans bg-white">
+    <div className="container mx-auto px-4 sm:px-6 md:px-10 lg:px-15 max-w-[1400px] pb-10 font-sans bg-white">
       {/* Design in Details Section */}
-      <div className="max-w-4xl mx-auto text-left mb-16 md:mb-20">
+      <div className="max-w-4xl mx-auto text-left mb-6 md:mb-8">
         <h2 
-          className="font-['Outfit'] mb-6 text-[28px] md:text-[36px] lg:text-[43px] text-zinc-950 align-middle"
+          className="font-['Outfit'] mb-4 lg:mb-6 text-[28px] md:text-[36px] lg:text-[43px] text-zinc-950 align-middle"
           style={{
             fontWeight: 600,
             fontStyle: 'normal',
@@ -36,18 +35,18 @@ const ProjectDesignDetails = ({ project }) => {
         </h2>
         
         <div 
-          className="text-zinc-500 text-[15px] md:text-[16px] leading-relaxed mb-10 prose prose-zinc max-w-none"
+          className="text-zinc-500 text-[15px] md:text-[16px] leading-[1.75] mb-6 lg:mb-10 prose prose-zinc max-w-none break-words [&_img]:max-w-full [&_table]:block [&_table]:overflow-x-auto lg:[&_table]:table"
           dangerouslySetInnerHTML={{ 
             __html: project.details || '<p>Details coming soon for this project.</p>' 
           }}
         />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 mb-16">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 lg:gap-y-6 mb-8 lg:mb-16">
           {bulletPoints.map((item, index) => (
-            <div key={index} className="flex items-start gap-4">
+            <div key={index} className="flex items-start gap-3 lg:gap-4 p-3 lg:p-0 bg-zinc-50 lg:bg-transparent rounded-xl">
               <span className="w-2.5 h-2.5 rounded-full bg-[#ffc300] shrink-0 mt-2"></span>
               <span 
-                className="text-zinc-900 font-['Outfit'] select-none text-left text-base md:text-lg lg:text-[20px] leading-relaxed"
+                className="text-zinc-900 font-['Outfit'] select-none text-left text-[15px] md:text-lg lg:text-[20px] break-words min-w-0 leading-relaxed"
                 style={{ fontWeight: 600, fontStyle: 'normal' }}
               >
                 {item}
@@ -56,10 +55,10 @@ const ProjectDesignDetails = ({ project }) => {
           ))}
         </div>
 
-        <div className="border border-zinc-200 rounded-[24px] overflow-hidden grid grid-cols-2 md:grid-cols-4 divide-x divide-y md:divide-y-0 divide-zinc-200 bg-white mb-15">
+        <div className="border border-zinc-200 rounded-2xl lg:rounded-[24px] overflow-hidden grid grid-cols-2 md:grid-cols-4 divide-x divide-y md:divide-y-0 divide-zinc-200 bg-white">
           {spaces.map((space, idx) => (
-            <div key={idx} className="p-8 text-center flex flex-col justify-center items-center">
-              <span className="text-3xl md:text-4xl font-extrabold text-zinc-900 mb-2 font-['Outfit']">
+            <div key={idx} className="p-4 lg:p-8 min-w-0 break-words text-center flex flex-col justify-center items-center">
+              <span className="text-[22px] md:text-4xl font-extrabold text-zinc-900 mb-2 font-['Outfit']">
                 {space.size}
               </span>
               <span className="text-zinc-500 text-sm font-medium">
@@ -69,30 +68,6 @@ const ProjectDesignDetails = ({ project }) => {
           ))}
         </div>
 
-        {/* Incredible Result Section */}
-        <div className="border-t border-zinc-200 pt-16">
-          <h2 
-            className="font-['Outfit'] mb-6 text-[28px] md:text-[36px] lg:text-[43px] text-zinc-950 align-middle"
-            style={{ fontWeight: 600, fontStyle: 'normal', lineHeight: '100%', verticalAlign: 'middle' }}
-          >
-            Incredible Result
-          </h2>
-          
-          <div 
-            className="text-zinc-500 text-[15px] md:text-[16px] leading-relaxed mb-10 prose prose-zinc max-w-none"
-            dangerouslySetInnerHTML={{ 
-              __html: project.description || '<p>Our interior designers use human-centered approaches to address how we live today. Creating novel approaches to promoting health, safety, and welfare, contemporary interiors are increasingly inspired by biophilia as a holistic approach to design.</p>' 
-            }}
-          />
-
-          {/* Photos Button */}
-          <button 
-            className="bg-[#ffc300] hover:bg-[#ffc300] text-white font-medium px-8 py-3.5 rounded-full inline-flex items-center gap-2.5 transition-all shadow-lg hover:shadow-blue-500/20 cursor-pointer"
-          >
-            <Image className="w-5 h-5" />
-            <span className="text-sm font-semibold tracking-wide">Photos</span>
-          </button>
-        </div>
 
       </div>
     </div>

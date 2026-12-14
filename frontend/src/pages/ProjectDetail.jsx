@@ -62,7 +62,7 @@ const ProjectDetail = () => {
   }
 
   return (
-    <div className="min-h-screen bg-white pb-24 font-['Inter']">
+    <div className="min-h-screen bg-white pb-8 lg:pb-24 font-['Inter']">
       <SEOHead 
         data={{
           title: `${project.title} - ${project.category} Design`,
@@ -74,7 +74,9 @@ const ProjectDetail = () => {
       <ProjectDesignDetails project={project} />
       <ProjectCarousel />
       <ProjectShowcase currentProjectSlug={slug} />
-      <CtaSectionTwo data={ctaData} onCtaClick={() => navigate('/contact')} />
+      <div className="max-lg:[&_section]:py-10 max-lg:[&_h2]:mb-6 max-lg:[&_button]:max-w-full max-lg:[&_button>span]:min-w-0 max-lg:[&_button>span]:break-words max-lg:[&_button>div]:shrink-0">
+        <CtaSectionTwo data={ctaData} onCtaClick={() => navigate('/contact')} />
+      </div>
     </div>
   );
 };

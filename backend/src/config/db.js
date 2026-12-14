@@ -8,6 +8,6 @@ export const prisma =
     log: ["query", "error", "warn"],
   });
 
-if (process.NODE_ENV !== "production") {
+if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;
 }

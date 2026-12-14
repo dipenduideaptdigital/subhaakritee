@@ -71,25 +71,25 @@ const ContactInfo = () => {
           </div>
         </div>
 
-        {/* Info Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-start mb-8 lg:mb-12">
-          <div className="flex flex-row flex-wrap gap-12 md:gap-24 fadeInLeft">
-            <div className="flex flex-col text-left">
-              <h4 className="text-[15px] font-bold text-gray-900 mb-3 md:mb-4">Address:</h4>
-              <p className="text-gray-600 text-sm leading-relaxed max-w-[220px]">
-                Office: AG 40 , Sector II, Salt Lake<br /> City, Kolkata: 700091
+        {/* Support Section */}
+          <div className="mb-8 lg:mb-12 fadeInLeft">
+            <div className="flex flex-col items-start text-left">
+              <h4 className="text-[15px] font-bold text-gray-900 mb-3 md:mb-4">
+                Support
+              </h4>
+
+              <p className="text-gray-900 font-bold text-[15px] mb-1">
+                +91 9831-637-409
               </p>
-            </div>
-            <div className="flex flex-col text-left">
-              <h4 className="text-[15px] font-bold text-gray-900 mb-3 md:mb-4">Support</h4>
-              <p className="text-gray-900 font-bold text-[15px] mb-1">+91 9831-637-409</p>
-              <a href="mailto:Subhaakritee@Hotmail.Com" className="text-gray-600 text-[15px] hover:text-[#3B82F6] transition-colors">
+
+              <a
+                href="mailto:Subhaakritee@Hotmail.Com"
+                className="text-gray-600 text-[15px] hover:text-[#ffc300] transition-colors break-all"
+              >
                 Subhaakritee@Hotmail.Com
               </a>
             </div>
           </div>
-          <div className="hidden lg:block"></div>
-        </div>
 
         {/* Image and Form Section */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-stretch pb-20 md:pb-28">

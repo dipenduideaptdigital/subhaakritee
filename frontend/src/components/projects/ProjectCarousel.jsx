@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { projectsApi } from '../../api/projects';
-import { resolveAssetUrl } from '../../utils/assetResolver'; 
+import { resolveAssetUrl } from '../../utils/assetResolver';
+import MobileProjectCarousel from './MobileProjectCarousel'; 
 
 const ProjectCarousel = () => {
   const [slides, setSlides] = useState([]);
+  const [mobileSlides, setMobileSlides] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0); 
   const [isHovered, setIsHovered] = useState(false);
 
@@ -18,6 +20,7 @@ const ProjectCarousel = () => {
             resolveAssetUrl(p.featuredImage?.url || p.featuredImageId, '/default-project.png')
           );
 
+          setMobileSlides(fetchedImages);
           let validSlides = [...fetchedImages];
           while (validSlides.length > 0 && validSlides.length < 3) {
             validSlides = [...validSlides, ...fetchedImages];
@@ -48,16 +51,24 @@ const ProjectCarousel = () => {
 
   // Auto-play feature
   useEffect(() => {
-    if (isHovered || totalSlides === 0) return;
-    const interval = setInterval(handleNext, 5000);
-    return () => clearInterval(interval);
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    let interval;
+    const sync = () => {
+      clearInterval(interval);
+      if (desktop.matches && !isHovered && totalSlides > 0) interval = setInterval(handleNext, 5000);
+    };
+    sync();
+    desktop.addEventListener('change', sync);
+    return () => { clearInterval(interval); desktop.removeEventListener('change', sync); };
   }, [isHovered, totalSlides]);
 
   if (totalSlides === 0) return null;
 
   return (
+    <>
+    <MobileProjectCarousel slides={mobileSlides} />
     <div 
-      className="relative w-full overflow-hidden bg-white py-12 md:py-5 "
+      className="hidden lg:block relative w-full overflow-hidden bg-white py-12 md:py-5 "
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
@@ -136,6 +147,7 @@ const ProjectCarousel = () => {
         ))}
       </div>
     </div>
+    </>
   );
 };
 

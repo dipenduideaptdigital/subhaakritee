@@ -60,7 +60,7 @@ const Projects = () => {
     if (selectedCategory === 'All') {
       setFilteredProjects(projects);
     } else {
-      setFilteredProjects(projects.filter(p => p.category.toLowerCase() === selectedCategory.toLowerCase()));
+      setFilteredProjects(projects.filter(p => (p.category || '').toLowerCase() === selectedCategory.toLowerCase()));
     }
   }, [selectedCategory, projects]);
 
@@ -88,17 +88,17 @@ const Projects = () => {
         <ProjectsHero /> 
       )}
 
-      <div className="container mx-auto px-6 md:px-12 lg:px-20 max-w-[1728px] mt-20 flex-grow mb-20">
+      <div className="container mx-auto px-4 sm:px-6 md:px-12 lg:px-20 max-w-[1728px] mt-6 lg:mt-20 flex-grow mb-12 lg:mb-20 min-w-0">
         <ProjectsFilter categories={categories} selectedCategory={selectedCategory} setSelectedCategory={setSelectedCategory} />
         
         {filteredProjects.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 lg:gap-10">
             {filteredProjects.map((project) => (
               <ProjectCard key={project.id} project={project} />
             ))}
           </div>
         ) : (
-          <div className="text-center py-24 bg-[#F7F7F7] rounded-[2rem] max-w-xl mx-auto mt-12">
+          <div className="text-center py-12 lg:py-24 bg-[#F7F7F7] rounded-2xl lg:rounded-[2rem] max-w-xl mx-auto mt-4 lg:mt-12">
             <h3 className="text-xl font-bold text-black mb-2">No Projects Match</h3>
             <button onClick={() => setSelectedCategory('All')} className="px-8 py-3 bg-black text-white text-xs font-bold uppercase tracking-wider">View All Projects</button>
           </div>

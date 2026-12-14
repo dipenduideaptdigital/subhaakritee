@@ -1,7 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowUpRight } from 'lucide-react';
 import { projectsApi } from '../../api/projects';
 import { resolveAssetUrl } from '../../utils/assetResolver';
+
+// Short descriptions are excerpts, not rich-text article bodies.
+const excerpt = (value) => {
+  if (typeof value !== 'string') return '';
+  const doc = new DOMParser().parseFromString(value, 'text/html');
+  doc.querySelectorAll('script, style, template').forEach(node => node.remove());
+  doc.querySelectorAll('p, div, li, br, h1, h2, h3, h4, h5, h6').forEach(node => node.append(' '));
+  return (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
+};
 
 const ProjectShowcase = ({ currentProjectSlug }) => {
   const [relatedProjects, setRelatedProjects] = useState([]);
@@ -24,9 +34,9 @@ const ProjectShowcase = ({ currentProjectSlug }) => {
   if (relatedProjects.length === 0) return null;
 
   return (
-    <div className="container mx-auto px-4 md:px-5 max-w-7xl py-16 md:py-24 bg-white">
+    <div className="container mx-auto px-4 md:px-5 max-w-7xl py-8 lg:py-24 bg-white">
       {/* Heading Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_4.5fr] gap-8 md:gap-12 mb-21 items-start">
+      <div className="hidden lg:grid grid-cols-1 lg:grid-cols-[1fr_4.5fr] gap-8 md:gap-12 mb-21 items-start">
         <div className="shrink-0 mt-2">
           <div className="inline-flex items-center space-x-2 px-4 py-2.5 ml-15  rounded-full border border-zinc-200 bg-white shadow-sm">
             <span className="w-2 h-2 rounded-full bg-[#F97316] shadow-[0_0_6px_rgba(249,115,22,0.6)]"></span>
@@ -44,8 +54,21 @@ const ProjectShowcase = ({ currentProjectSlug }) => {
         </div>
       </div>
 
+      <div className="lg:hidden flex items-center justify-between gap-3 mb-4">
+        <h2 className="text-[26px] leading-tight font-semibold font-['Outfit'] text-zinc-950">Our Project Showcase</h2>
+        <Link to="/projects" className="shrink-0 min-h-11 inline-flex items-center gap-1 text-sm font-medium text-zinc-800">View all <ArrowUpRight size={15} /></Link>
+      </div>
+      <div className="lg:hidden flex gap-3 overflow-x-auto snap-x snap-mandatory pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {relatedProjects.map(project => (
+          <Link key={project.id} to={`/projects/${project.slug}`} className="shrink-0 w-[78%] sm:w-[46%] snap-start min-w-0 rounded-2xl border border-zinc-200 overflow-hidden bg-white">
+            <div className="aspect-[4/3] bg-zinc-100"><img src={resolveAssetUrl(project.featuredImage?.url || project.featuredImageId, '/default-project.png')} alt={project.title} loading="lazy" className="w-full h-full object-cover" /></div>
+            <div className="p-3 flex items-start gap-2"><div className="min-w-0 flex-1"><h3 className="text-lg font-semibold leading-snug break-words">{project.title}</h3>{excerpt(project.description) && <p className="mt-1 text-sm text-zinc-600 line-clamp-2 break-words">{excerpt(project.description)}</p>}</div><ArrowUpRight size={18} className="shrink-0 mt-1" /></div>
+          </Link>
+        ))}
+      </div>
+
       {/* 3-Column Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-10">
+      <div className="hidden lg:grid grid-cols-3 gap-10">
         {relatedProjects.map((project) => (
           <Link 
             key={project.id}
@@ -64,7 +87,7 @@ const ProjectShowcase = ({ currentProjectSlug }) => {
               {project.title}
             </h3>
             <p className="text-gray-500 font-['Helvetica'] text-sm md:text-base leading-relaxed line-clamp-2">
-              {project.description || 'Improving spaces with expert craftsmanship.'}
+              {excerpt(project.description) || 'Improving spaces with expert craftsmanship.'}
             </p>
           </Link>
         ))}
