@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { resolveAssetUrl } from '../../utils/assetResolver';
 
 const ProjectSpecs = ({ project }) => {
@@ -14,8 +15,22 @@ const ProjectSpecs = ({ project }) => {
 
   return (
     <div className="container mx-auto px-4 sm:px-6 md:px-12 lg:px-35 max-w-[1400px] pt-6 pb-8 lg:py-20 font-sans bg-white">
-      {/* Breadcrumbs */}
-      <div className="flex flex-wrap items-center gap-2 text-[10px] md:text-xs font-semibold tracking-wider text-zinc-400 uppercase mb-4 font-['Outfit'] select-none">
+      {/* Mobile Back Navigation */}
+      <Link
+        to="/projects"
+        className="lg:hidden inline-flex min-h-11 items-center gap-3 mb-4 group"
+      >
+        <span className="w-9 h-9 shrink-0 rounded-full bg-[#ffc300] text-zinc-950 flex items-center justify-center transition-transform group-active:scale-95">
+          <ArrowLeft className="w-4 h-4" />
+        </span>
+
+        <span className="text-[13px] font-medium text-zinc-700">
+          Projects
+        </span>
+      </Link>
+
+      {/* Desktop Breadcrumbs */}
+      <div className="hidden lg:flex flex-wrap items-center gap-2 text-[10px] md:text-xs font-semibold tracking-wider text-zinc-400 uppercase mb-4 font-['Outfit'] select-none">
         <Link to="/" className="hover:text-[#ffc300] transition-colors">Home</Link>
         <span className="text-zinc-300 font-normal">&gt;</span>
         <Link to="/projects" className="hover:text-[#ffc300] transition-colors">Projects</Link>

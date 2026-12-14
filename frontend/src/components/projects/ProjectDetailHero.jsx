@@ -26,9 +26,7 @@ const ProjectDetailHero = ({ project }) => {
         <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/80 via-transparent to-transparent"></div>
       </div>
 
-      <Link to="/projects" className="lg:hidden absolute z-20 left-4 top-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-white/95 px-4 text-sm font-medium text-zinc-900 shadow-sm">
-        <span aria-hidden="true">←</span> Projects
-      </Link>
+    
       {project.category && <span className="lg:hidden absolute bottom-4 left-4 max-w-[90%] break-words z-10 rounded-full bg-white/95 px-3 py-1.5 text-xs font-medium text-zinc-900">{project.category}</span>}
 
       {/* Styled text & breadcrumbs */}
