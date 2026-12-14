@@ -24,7 +24,7 @@ jobs:
             # --- Backend ---
             cd backend
             npm install
-            pm2 restart myapp-backend || pm2 start npm --name "myapp-backend" -- start
+            pm2 restart myapp-backend || pm2 start npm --name "subhaakritee-backend" -- start
             cd ..
 
             # --- Frontend ---
