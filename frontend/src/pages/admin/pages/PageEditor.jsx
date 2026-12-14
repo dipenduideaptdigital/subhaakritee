@@ -496,9 +496,27 @@ const PageEditor = () => {
     const puckData = {
       content: (formData.content?.blocks || []).map(b => ({
         type: b.type,
-        props: { ...(b.data || {}), id: b.id || b.data?.id || `puck-id-${Math.random().toString(36).slice(2)}` }
+
+        props: {
+          ...(b.type === 'contactInfo'
+            ? puckConfig.components.contactInfo.defaultProps
+            : {}),
+
+          ...(b.data || {}),
+
+          id:
+            b.id ||
+            b.data?.id ||
+            `puck-id-${Math.random().toString(36).slice(2)}`
+        }
       })),
-      root: { props: { title: formData.title || "" } },
+
+      root: {
+        props: {
+          title: formData.title || ""
+        }
+      },
+
       zones: {}
     };
 

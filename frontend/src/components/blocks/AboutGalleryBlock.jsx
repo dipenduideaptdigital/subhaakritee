@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { resolveAssetUrl } from '../../utils/assetResolver';
+import MobileAboutGallery from './MobileAboutGallery';
 
 const AboutGalleryBlock = ({ backgroundImage, badgeText, title, description, galleryItems = [] }) => {
   const items = galleryItems.length > 0 ? galleryItems : [
@@ -11,12 +12,7 @@ const AboutGalleryBlock = ({ backgroundImage, badgeText, title, description, gal
   ];
   const total = items.length;
 
-  // We use 21 copies of the array. This creates a massive buffer on both sides.
-  // 10 copies on the left, 1 original in the middle, 10 copies on the right.
-  // Even if a user clicks 40 times in rapid succession, they won't reach the end before the reset triggers.
   const extendedData = Array(21).fill(items).flat();
-
-  // Start exactly in the middle block (the 10th copy)
   const [currentIndex, setCurrentIndex] = useState(total * 10); 
   const [isTransitioning, setIsTransitioning] = useState(true);
 
@@ -86,7 +82,35 @@ const AboutGalleryBlock = ({ backgroundImage, badgeText, title, description, gal
   const translateXValue = `translateX(-${currentIndex * cardStep}px)`;
 
   return (
-    <section className="relative w-full py-20 font-['Outfit',sans-serif] overflow-hidden flex flex-col justify-center min-h-[650px] lg:min-h-[750px]">
+  <>
+    {/* Dedicated Mobile & Tablet Layout */}
+    <MobileAboutGallery
+      backgroundImage={resolveAssetUrl(
+        backgroundImage,
+        '/default-bg.png'
+      )}
+      badgeText={badgeText}
+      title={renderTitle(title || 'Interior Design')}
+      description={
+        <div
+          dangerouslySetInnerHTML={{
+            __html:
+              description ||
+              '<p>Lorem ipsum dolor sit amet consectetur. Magna nunc porttitor convallis faucibus laoreet.</p>'
+          }}
+        />
+      }
+      items={items.map((item) => ({
+        title: item.title,
+        image: resolveAssetUrl(
+          item.image,
+          '/default-gallery.png'
+        )
+      }))}
+    />
+
+    {/* Existing Desktop Layout */}
+    <section className="hidden lg:flex relative w-full py-20 font-['Outfit',sans-serif] overflow-hidden flex-col justify-center min-h-[650px] lg:min-h-[750px]">
       {/* Background */}
       <div className="absolute inset-0 z-0">
         <img
@@ -174,6 +198,7 @@ const AboutGalleryBlock = ({ backgroundImage, badgeText, title, description, gal
         </div>
       </div>
     </section>
+    </>
   );
 };
 

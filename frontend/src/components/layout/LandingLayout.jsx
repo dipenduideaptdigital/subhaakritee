@@ -42,7 +42,7 @@ const LandingLayout = () => {
           ></div>
 
           {/* Modal Content Card */}
-          <div className="relative bg-white rounded-2xl shadow-2xl max-w-5xl w-full max-h-[92vh] overflow-y-auto z-10 transition-transform duration-300 transform scale-100 flex flex-col">
+          <div className="relative bg-white rounded-2xl shadow-2xl max-w-[880px] w-full max-h-[85dvh] overflow-y-auto z-10 transition-transform duration-300 transform scale-100 flex flex-col">
             <GetInTouch isModal={true} onClose={() => setIsModalOpen(false)} />
           </div>
         </div>

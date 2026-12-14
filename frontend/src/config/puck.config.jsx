@@ -655,7 +655,111 @@ export const puckConfig = {
         supportEmail: { type: "text" },
         workspaceImage: { type: "custom", render: ({ value, name, onChange }) => <ImageField value={value} onChange={onChange} /> },
         mapIframeUrl: { type: "textarea" },
-        formId: { type: "text" }
+        formId: { type: "text" },
+
+        // Office Network Settings
+        showOfficeNetwork: {
+          type: "custom",
+          render: ({ value, onChange }) => (
+            <VisibilityToggle
+              value={value !== false}
+              onChange={onChange}
+            />
+          )
+        },
+
+        officeNetworkTitle: {
+          type: "text",
+          label: "Office Network Heading"
+        },
+
+        offices: {
+          type: "array",
+          label: "Office Addresses",
+
+          getItemSummary: (item) =>
+            item.title || "New Office",
+
+          arrayFields: {
+            title: {
+              type: "text",
+              label: "Office Title"
+            },
+            companyName: {
+              type: "text",
+              label: "Company Name"
+            },
+            address: {
+              type: "textarea",
+              label: "Full Address"
+            },
+            phone: {
+              type: "text",
+              label: "Office Phone Number"
+            }
+          },
+
+          defaultItemProps: {
+            title: "New Office",
+            companyName: "",
+            address: "",
+            phone: ""
+          }
+        },
+
+        // Contact Information Settings
+        contactInformationTitle: {
+          type: "text",
+          label: "Contact Information Heading"
+        },
+
+        contactInformationDescription: {
+          type: "textarea",
+          label: "Contact Information Description"
+        },
+
+        contactPhones: {
+          type: "array",
+          label: "Contact Phone Numbers",
+
+          getItemSummary: (item) =>
+            item.number || "New Phone Number",
+
+          arrayFields: {
+            number: {
+              type: "text",
+              label: "Phone Number"
+            }
+          },
+
+          defaultItemProps: {
+            number: ""
+          }
+        },
+
+        contactEmails: {
+          type: "array",
+          label: "Contact Email Addresses",
+
+          getItemSummary: (item) =>
+            item.email || "New Email Address",
+
+          arrayFields: {
+            email: {
+              type: "text",
+              label: "Email Address"
+            }
+          },
+
+          defaultItemProps: {
+            email: ""
+          }
+        },
+
+        websiteUrl: {
+          type: "text",
+          label: "Website URL"
+        }
       },
       defaultProps: {
         isVisible: true,
@@ -668,7 +772,58 @@ export const puckConfig = {
         supportEmail: 'Subhaakritee@Hotmail.Com',
         workspaceImage: '',
         mapIframeUrl: 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3684.2750390190535!2d88.4239845759714!3d22.568803433116515!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a0275adab7574c3%3A0xc34375b42d334df5!2sSubhaakritee!5e0!3m2!1sen!2sin!4v1709123456789!5m2!1sen!2sin', // Default Google Map URL
-        formId: 'cmqzjpzfz0000t00s7pd31okk'
+        formId: 'cmqzjpzfz0000t00s7pd31okk',
+
+        showOfficeNetwork: true,
+
+        officeNetworkTitle: "Our Office Network",
+
+        offices: [
+          {
+            title: "Registered Office – Bhubaneswar, Odisha",
+            companyName: "",
+            address: "1st Floor, Plot 1181, Near Axis Bank, Bomikhal, Bhubaneswar, Odisha – 751010.",
+            phone: "+91 79809 13189"
+          },
+          {
+            title: "Head Office – Phoolbagan, Kolkata",
+            companyName: "subhAAkritee Interior Architecture",
+            address: "50A, Narkeldanga Main Road, Phoolbagan, Kolkata – 700054.",
+            phone: ""
+          },
+          {
+            title: "Corporate Office – Salt Lake, Kolkata",
+            companyName: "subhAAkritee Interior Architecture",
+            address: "AG-40, AG Block, Sector II, Bidhannagar, Kolkata, West Bengal – 700091.",
+            phone: "+91 9831015534"
+          },
+          {
+            title: "Branch Office – New Town, Kolkata",
+            companyName: "",
+            address: "4 No., Shantimoy Nagar Road, Beside Biswas Cable, Tali Park, Ashwini Nagar, Rajarhat, Kolkata, West Bengal – 700136.",
+            phone: "+91 79809 13189"
+          }
+        ],
+
+        contactInformationTitle: "Contact Information",
+
+        contactInformationDescription:
+          "For Project Enquiries, Design Consultation and Business Associations",
+
+        contactPhones: [
+          { number: "+91 9831015534" },
+          { number: "+91 9831637409" },
+          { number: "+91 98754 12183" },
+          { number: "+91 79809 13189" }
+        ],
+
+        contactEmails: [
+          { email: "subhaakritee@gmail.com" },
+          { email: "subhaakritee@hotmail.com" },
+          { email: "info@subhaakritee.com" }
+        ],
+
+        websiteUrl: "https://www.subhaakritee.com"
       },
       render: (props) => props.isVisible === false ? <div className="p-6 bg-red-50 text-red-500 text-center font-bold border-2 border-red-200 border-dashed rounded-xl">Hidden: Contact Info Section</div> : <ContactInfoBlock {...props} />
     },

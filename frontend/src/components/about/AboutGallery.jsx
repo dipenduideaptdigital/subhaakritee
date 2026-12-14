@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
+import MobileAboutGallery from '../blocks/MobileAboutGallery';
 
 import bigImg from '../../assets/aboutUs/big.png';
 import sm1 from '../../assets/aboutUs/sm1.png';
@@ -70,7 +71,24 @@ const AboutGallery = () => {
   const translateXValue = `translateX(-${currentIndex * cardStep}px)`;
 
   return (
-    <section className="relative w-full py-20 font-['Outfit',sans-serif] overflow-hidden flex flex-col justify-center min-h-[650px] lg:min-h-[750px]">
+  <>
+    <MobileAboutGallery
+      backgroundImage={bigImg}
+      badgeText="OUR GALLERY"
+      title="Interior Design"
+      description={
+        <p>
+          Lorem ipsum dolor sit amet consectetur.
+          Magna nunc porttitor convallis faucibus laoreet.
+        </p>
+      }
+      items={GALLERY_DATA.map((item) => ({
+        title: item.title,
+        image: item.src
+      }))}
+    />
+
+    <section className="hidden lg:flex relative w-full py-20 font-['Outfit',sans-serif] overflow-hidden flex-col justify-center min-h-[650px] lg:min-h-[750px]">
       {/* Background */}
       <div className="absolute inset-0 z-0">
         <img
@@ -158,6 +176,7 @@ const AboutGallery = () => {
         </div>
       </div>
     </section>
+      </>
   );
 };
 

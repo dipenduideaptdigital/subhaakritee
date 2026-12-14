@@ -86,15 +86,18 @@ const GetInTouch = ({ data, isModal = false, onClose }) => {
         )}
 
         {/* Left Form */}
-        <div className={`w-full md:w-1/2 ${isModal ? 'p-8 md:p-10' : 'p-10 md:p-14'}`}>
+        <div className={`w-full md:w-1/2 ${isModal ? 'p-6 md:p-7' : 'p-10 md:p-14'}`}>
           <h2 className="text-3xl font-bold text-gray-900 mb-2">
             {data?.title || 'Get In Touch'}
           </h2>
-          <p className="text-gray-500 text-sm mb-8">
+          <p className={`text-gray-500 text-sm ${isModal ? 'mb-5' : 'mb-8'}`}>
             {data?.subtitle || 'Our friendly team would love to hear from you.'}
           </p>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form
+            onSubmit={handleSubmit}
+            className={isModal ? 'space-y-3' : 'space-y-5'}
+          >
             {/* Status Messages */}
             {status.success && (
               <div className="bg-emerald-50 text-emerald-700 p-4 rounded-xl flex items-center gap-3 text-sm font-medium">
@@ -109,7 +112,7 @@ const GetInTouch = ({ data, isModal = false, onClose }) => {
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-5">
+            <div className={`grid grid-cols-2 ${isModal ? 'gap-4' : 'gap-5'}`}>
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-semibold text-gray-700 uppercase tracking-wide">First Name</label>
                 <input 
@@ -120,7 +123,7 @@ const GetInTouch = ({ data, isModal = false, onClose }) => {
                   value={formData.firstName}
                   onChange={handleChange}
                   placeholder="First Name" 
-                  className="w-full border border-gray-200 rounded-md px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#c87632]/50 transition-all bg-gray-50/50 disabled:opacity-50" 
+                  className={`w-full border border-gray-200 rounded-md px-4 ${isModal ? 'py-2.5' : 'py-3'} text-sm focus:outline-none focus:ring-2 focus:ring-[#c87632]/50 transition-all bg-gray-50/50 disabled:opacity-50`} 
                 />
               </div>
               <div className="flex flex-col gap-1.5">
@@ -132,7 +135,7 @@ const GetInTouch = ({ data, isModal = false, onClose }) => {
                   value={formData.lastName}
                   onChange={handleChange}
                   placeholder="Last Name" 
-                  className="w-full border border-gray-200 rounded-md px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#c87632]/50 transition-all bg-gray-50/50 disabled:opacity-50" 
+                  className={`w-full border border-gray-200 rounded-md px-4 ${isModal ? 'py-2.5' : 'py-3'} text-sm focus:outline-none focus:ring-2 focus:ring-[#c87632]/50 transition-all bg-gray-50/50 disabled:opacity-50`} 
                 />
               </div>
             </div>
@@ -147,7 +150,7 @@ const GetInTouch = ({ data, isModal = false, onClose }) => {
                 value={formData.email}
                 onChange={handleChange}
                 placeholder="you@company.com" 
-                className="w-full border border-gray-200 rounded-md px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#c87632]/50 transition-all bg-gray-50/50 disabled:opacity-50" 
+                className={`w-full border border-gray-200 rounded-md px-4 ${isModal ? 'py-2.5' : 'py-3'} text-sm focus:outline-none focus:ring-2 focus:ring-[#c87632]/50 transition-all bg-gray-50/50 disabled:opacity-50`} 
               />
             </div>
 
@@ -164,7 +167,7 @@ const GetInTouch = ({ data, isModal = false, onClose }) => {
                   value={formData.phone}
                   onChange={handleChange}
                   placeholder="+91 98316 37409" 
-                  className="w-full px-4 py-3 text-sm focus:outline-none bg-transparent disabled:opacity-50" 
+                  className={`w-full min-w-0 px-4 ${isModal ? 'py-2.5' : 'py-3'} text-sm focus:outline-none bg-transparent disabled:opacity-50`} 
                 />
               </div>
             </div>
@@ -172,21 +175,21 @@ const GetInTouch = ({ data, isModal = false, onClose }) => {
             <div className="flex flex-col gap-1.5">
               <label className="text-xs font-semibold text-gray-700 uppercase tracking-wide">Message</label>
               <textarea 
-                rows="4" 
+                rows={isModal ? 3 : 4} 
                 name="message"
                 required
                 disabled={status.loading}
                 value={formData.message}
                 onChange={handleChange}
                 placeholder="Leave us a message..." 
-                className="w-full border border-gray-200 rounded-md px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#c87632]/50 transition-all bg-gray-50/50 resize-none disabled:opacity-50" 
+                className={`w-full border border-gray-200 rounded-md px-4 ${isModal ? 'py-2.5' : 'py-3'} text-sm focus:outline-none focus:ring-2 focus:ring-[#c87632]/50 transition-all bg-gray-50/50 resize-none disabled:opacity-50`} 
               ></textarea>
             </div>
 
             <button 
               type="submit"
               disabled={status.loading}
-              className="w-full bg-[#cd7f32] hover:bg-orange-700 text-white font-semibold py-3.5 rounded-md transition-colors flex justify-center items-center gap-2 shadow-md mt-2 cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed"
+              className={`w-full bg-[#cd7f32] hover:bg-orange-700 text-white font-semibold ${isModal ? 'py-3' : 'py-3.5'} rounded-md transition-colors flex justify-center items-center gap-2 shadow-md mt-2 cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed`}
             >
               {status.loading ? 'Sending...' : (data?.buttonText || 'Send Message')}{' '}
               {status.loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ChevronRight className="w-4 h-4" />}
@@ -196,10 +199,16 @@ const GetInTouch = ({ data, isModal = false, onClose }) => {
 
         {/* Right Image */}
         <div className="w-full md:w-1/2 relative hidden md:block">
-          <img src={image} alt="Contact" className="w-full h-full object-cover" />
+          <img
+            src={image}
+            alt="Contact"
+            className={`w-full h-full object-cover ${isModal ? 'absolute inset-0 object-center' : ''}`}
+          />
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
-          <div className="absolute bottom-10 left-10 right-10 text-white text-left">
-            <h3 className="text-2xl font-bold mb-2">Let's build something great.</h3>
+          <div className={`absolute text-white text-left ${isModal ? 'bottom-6 left-7 right-7' : 'bottom-10 left-10 right-10'}`}>
+            <h3 className={`${isModal ? 'text-xl' : 'text-2xl'} font-bold mb-2`}>
+              Let's build something great.
+            </h3>
             <p className="text-gray-200 text-sm">Our experts are ready to turn your vision into reality.</p>
           </div>
         </div>

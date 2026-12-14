@@ -3,6 +3,7 @@ import { ChevronRight, ChevronDown, Loader2, CheckCircle, AlertCircle } from 'lu
 import { useGoogleReCaptcha } from 'react-google-recaptcha-v3';
 import apiClient from '../../api/client';
 import { resolveAssetUrl } from '../../utils/assetResolver';
+import OfficeNetwork from './OfficeNetwork';
 
 const ContactInfoBlock = ({
   badgeText,
@@ -14,7 +15,15 @@ const ContactInfoBlock = ({
   supportEmail,
   workspaceImage,
   mapIframeUrl,
-  formId
+  formId,
+  showOfficeNetwork,
+  officeNetworkTitle,
+  offices,
+  contactInformationTitle,
+  contactInformationDescription,
+  contactPhones,
+  contactEmails,
+  websiteUrl
 }) => {
   const { executeRecaptcha } = useGoogleReCaptcha();
   const [formData, setFormData] = useState({
@@ -153,7 +162,7 @@ const ContactInfoBlock = ({
         </div>
 
         {/* Image and Form Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-stretch pb-20 md:pb-28">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-stretch pb-8 md:pb-12">
           
           <div className="w-full h-[400px] lg:h-full min-h-[450px] lg:min-h-[500px] rounded-[2.3rem] overflow-hidden fadeInLeft">
             <img 
@@ -243,8 +252,20 @@ const ContactInfoBlock = ({
         </div>
       </div>
       
+      {/* Office Network & Contact Information */}
+      <OfficeNetwork
+        showOfficeNetwork={showOfficeNetwork}
+        officeNetworkTitle={officeNetworkTitle}
+        offices={offices}
+        contactInformationTitle={contactInformationTitle}
+        contactInformationDescription={contactInformationDescription}
+        contactPhones={contactPhones}
+        contactEmails={contactEmails}
+        websiteUrl={websiteUrl}
+      />
+
       {/* Map Iframe */}
-      <div className="w-full h-[400px] md:h-[500px] lg:h-[600px] opal-move-up mt-12 md:mt-16 bg-zinc-100">
+      <div className="w-full h-[400px] md:h-[500px] lg:h-[600px] opal-move-up mt-8 md:mt-12 bg-zinc-100">
         {finalMapUrl ? (
           <iframe 
             src={finalMapUrl} 

@@ -75,9 +75,12 @@ const TimelineBlock = ({ badgeText, title, items = [] }) => {
                   <h3 className="text-[35px] lg:text-[42px] font-bold text-[#111827] leading-none mb-3 font-['Outfit',sans-serif]">
                     {item.year}
                   </h3>
-                  <p className="text-[15px] lg:text-[16px] text-gray-600 leading-[1.2] font-normal text-left font-['Outfit',sans-serif]">
-                    {item.description || 'A business house born out of passion for fish keeping and nature conservation'}
-                  </p>
+                  <div
+                    className="text-[15px] lg:text-[16px] text-gray-600 leading-[1.2] font-normal text-left font-['Outfit',sans-serif] [&_p]:m-0"
+                    dangerouslySetInnerHTML={{
+                      __html: item.description || 'A business house born out of passion for fish keeping and nature conservation'
+                    }}
+                  />
                 </div>
               </div>
             ))}
@@ -111,9 +114,12 @@ const TimelineBlock = ({ badgeText, title, items = [] }) => {
                     <h3 className="text-[28px] sm:text-[32px] font-bold text-[#111827] leading-none mb-2 mt-1 font-['Outfit',sans-serif]">
                       {item.year}
                     </h3>
-                    <p className="text-[14px] text-gray-600 leading-[1.3] font-normal font-['Outfit',sans-serif]">
-                      {item.description || 'A business house born out of passion for fish keeping and nature conservation'}
-                    </p>
+                    <div
+                      className="text-[14px] text-gray-600 leading-[1.3] font-normal font-['Outfit',sans-serif] [&_p]:m-0"
+                      dangerouslySetInnerHTML={{
+                        __html: item.description || 'A business house born out of passion for fish keeping and nature conservation'
+                      }}
+                    />
                   </div>
                 </div>
               </div>

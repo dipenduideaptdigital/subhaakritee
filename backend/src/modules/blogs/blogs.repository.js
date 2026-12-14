@@ -282,7 +282,21 @@ export const findCategoryById = async (id) => {
 };
 
 export const countCategoryUsage = async (id) => {
-  const category = await prisma.blogCategory.findUnique({ where: { id }, include: { _count: { select: { blogs: true } } } });
+  const category = await prisma.blogCategory.findUnique({
+    where: { id },
+    include: {
+      _count: {
+        select: {
+          blogs: {
+            where: {
+              deletedAt: null
+            }
+          }
+        }
+      }
+    }
+  });
+
   return category?._count.blogs || 0;
 };
 
@@ -322,7 +336,21 @@ export const findTagById = async (id) => {
 };
 
 export const countTagUsage = async (id) => {
-  const tag = await prisma.blogTag.findUnique({ where: { id }, include: { _count: { select: { blogs: true } } } });
+  const tag = await prisma.blogTag.findUnique({
+    where: { id },
+    include: {
+      _count: {
+        select: {
+          blogs: {
+            where: {
+              deletedAt: null
+            }
+          }
+        }
+      }
+    }
+  });
+
   return tag?._count.blogs || 0;
 };
 
