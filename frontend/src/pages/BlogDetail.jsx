@@ -5,7 +5,6 @@ import useScrollAnimation from '../hooks/useScrollAnimation';
 import BlogDetailHero from '../components/blog/BlogDetailHero';
 import BlogBlockParser from '../components/blog/BlogBlockParser';
 import BlogSidebar from '../components/blog/BlogSidebar';
-import BlogReviews from '../components/blog/BlogReviews';
 import CallToAction from '../components/shared/CallToAction';
 import SEOHead from '../components/shared/SEOHead';
 
@@ -61,7 +60,7 @@ const BlogDetail = () => {
 
       <BlogDetailHero post={blog} />
 
-      <div className="container mx-auto px-4 md:px-8 max-w-7xl mt-16 opal-move-up mb-12">
+      <div className="container mx-auto px-4 md:px-8 max-w-7xl mt-16 opal-move-up mb-6 md:mb-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
 
           {/* Left Column: Article Body */}
@@ -91,7 +90,7 @@ const BlogDetail = () => {
               </div>
 
               {/* Dynamic Previous / Next Navigation */}
-             <div className="flex flex-col md:flex-row justify-between items-start border-y-2 border-zinc-200 pt-8 pb-8 mt-16 mb-8 gap-8">
+             <div className="flex flex-col md:flex-row justify-between items-start border-y-2 border-zinc-200 py-5 md:py-6 mt-8 md:mt-10 gap-6 md:gap-8">
                 {navigationSiblings?.prev ? (
                   <Link to={`/blog/${navigationSiblings.prev.slug}`} className="group w-full md:w-1/2 flex flex-col items-start">
                     <div className="flex items-center gap-2 text-zinc-400 font-bold text-[13px] tracking-widest uppercase mb-3 group-hover:text-[#ffc300] transition-colors">
@@ -114,9 +113,6 @@ const BlogDetail = () => {
                   </Link>
                 )}
               </div>
-
-              {/* Customer Reviews Section */}
-              <BlogReviews />
             </article>
           </div>
 
@@ -124,7 +120,13 @@ const BlogDetail = () => {
           <div className="lg:col-span-4">
             <BlogSidebar 
               sidebarData={sidebar} 
-              onSearchSubmit={(term) => navigate(`/blog?search=${term}`)}
+              onSearchSubmit={(term) =>
+                navigate(
+                  term
+                    ? `/blog?search=${encodeURIComponent(term.trim())}`
+                    : '/blog'
+                )
+              }
               onCategorySelect={(slug) => navigate(`/blog?categorySlug=${slug}`)}
               onTagSelect={(slug) => navigate(`/blog?tagSlug=${slug}`)}
             />

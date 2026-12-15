@@ -60,14 +60,33 @@ const BlogContent = () => {
 
   const updateFilters = (key, value) => {
     const newParams = new URLSearchParams(searchParams);
-    if (value) {
-      newParams.set(key, value);
-      if (key !== 'page') newParams.set('page', 1); // Notun filter apply korle page 1 theke shuru hobe
+
+    const normalizedValue =
+      typeof value === 'string' ? value.trim() : value;
+
+    if (normalizedValue) {
+      newParams.set(key, String(normalizedValue));
     } else {
       newParams.delete(key);
     }
+
+    // Search across all blogs
+    if (key === 'search') {
+      newParams.delete('categorySlug');
+      newParams.delete('tagSlug');
+    }
+
+    // Reset pagination whenever a filter changes
+    if (key !== 'page') {
+      newParams.set('page', '1');
+    }
+
     setSearchParams(newParams);
-    window.scrollTo({ top: 400, behavior: 'smooth' }); // Scroll back up smoothly
+
+    window.scrollTo({
+      top: 400,
+      behavior: 'smooth'
+    });
   };
 
   return (
@@ -172,9 +191,10 @@ const BlogContent = () => {
 
         {/* Right Column: Shared Relational Sidebar */}
         <div className="lg:col-span-4">
-          <BlogSidebar 
+          <BlogSidebar
             sidebarData={sidebarData}
             activeCategorySlug={currentCategory}
+            activeSearch={currentSearch}
             onSearchSubmit={(term) => updateFilters('search', term)}
             onCategorySelect={(slug) => updateFilters('categorySlug', slug)}
             onTagSelect={(slug) => updateFilters('tagSlug', slug)}

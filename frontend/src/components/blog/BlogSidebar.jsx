@@ -1,12 +1,25 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { resolveAssetUrl } from '../../utils/assetResolver';
 import defaultThumbnailPlaceholder from '../../assets/blog/sample1.png';
 
-const BlogSidebar = ({ sidebarData, onSearchSubmit, activeCategorySlug, onCategorySelect, onTagSelect }) => {
-  const [localSearchInputTerm, setLocalSearchInputString] = useState('');
+const BlogSidebar = ({
+  sidebarData,
+  onSearchSubmit,
+  activeCategorySlug,
+  onCategorySelect,
+  onTagSelect,
+  activeSearch = ''
+}) => {
+  const [localSearchInputTerm, setLocalSearchInputString] =
+    useState(activeSearch);
+
   const navigate = useNavigate();
+
+  useEffect(() => {
+    setLocalSearchInputString(activeSearch);
+  }, [activeSearch]);
 
   const handleSearchKeyPressFormSignal = (e) => {
     e.preventDefault();

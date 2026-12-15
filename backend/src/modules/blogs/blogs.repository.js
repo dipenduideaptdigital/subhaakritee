@@ -159,10 +159,12 @@ export const findBlogsPaginated = async ({ skip, take, search, status, authorId,
   if (categorySlug) where.categories = { some: { slug: categorySlug } };
   if (tagSlug) where.tags = { some: { slug: tagSlug } };
 
-  if (search) {
+  if (search?.trim()) {
+    const searchTerm = search.trim();
+
     where.OR = [
-      { title: { contains: search, mode: "insensitive" } },
-      { excerpt: { contains: search, mode: "insensitive" } }
+      { title: { contains: searchTerm } },
+      { excerpt: { contains: searchTerm } }
     ];
   }
 
