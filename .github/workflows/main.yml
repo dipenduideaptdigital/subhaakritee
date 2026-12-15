@@ -38,7 +38,7 @@ jobs:
 
             # --- Backend ---
             cd backend
-            npm ci
+            npm install
             npx prisma generate
             npx prisma migrate deploy
             if pm2 describe subhaakritee-backend > /dev/null 2>&1; then
@@ -51,5 +51,5 @@ jobs:
 
             # --- Frontend ---
             cd frontend
-            npm ci
+            npm install
             npm run build
