@@ -40,6 +40,14 @@ const ContactFormBlock = ({ data }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (formData.message.trim().length < 2) {
+      setStatus('error');
+      setFeedbackMsg(
+        'Please enter at least 2 characters in your message.'
+      );
+      return;
+    }
     
     if (!formId) {
       setStatus('error');
@@ -62,8 +70,9 @@ const ContactFormBlock = ({ data }) => {
       // Assemble payload matching backend requirements
       const payload = {
         ...formData,
+        message: formData.message.trim(),
         formId: formId,
-        sourcePage: location.pathname, 
+        sourcePage: location.pathname,
         recaptchaToken
       };
 
@@ -265,6 +274,8 @@ const ContactFormBlock = ({ data }) => {
                 <textarea
                   name="message"
                   required
+                  minLength={2}
+                  maxLength={5000}
                   rows="5"
                   value={formData.message}
                   onChange={handleInputChange}

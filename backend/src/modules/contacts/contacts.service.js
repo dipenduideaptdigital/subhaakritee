@@ -57,9 +57,14 @@ export const executeContactSubmissionLifecycle = async (payload, clientIp, reque
 
   const savedSubmission = await repo.persistSubmissionRecord(cleanPayloadMappingRecord, rawMessage);
   
-  const routingRecipientInboxList = targetedActiveFormInstance.notifyEmails || [];
+  const routingRecipientInboxList =
+  targetedActiveFormInstance.notifyEmails || [];
 
-  await queueAdminNotificationEmail(savedSubmission, routingRecipientInboxList);
+  await queueAdminNotificationEmail(
+    savedSubmission,
+    routingRecipientInboxList,
+    targetedActiveFormInstance.name
+  );
 
   return { 
     id: savedSubmission.id, 

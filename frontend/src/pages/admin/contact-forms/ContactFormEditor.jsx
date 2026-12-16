@@ -53,10 +53,31 @@ const ContactFormEditor = () => {
   };
 
   const addEmail = () => {
-    if (emailInput && emailInput.includes('@') && !formData.notifyEmails.includes(emailInput)) {
-      setFormData(prev => ({ ...prev, notifyEmails: [...prev.notifyEmails, emailInput] }));
-      setEmailInput('');
+    const email = emailInput.trim().toLowerCase();
+
+    if (!email) return;
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError('Please enter a valid email address.');
+      return;
     }
+
+    if (
+      formData.notifyEmails.some(
+        item => item.trim().toLowerCase() === email
+      )
+    ) {
+      setError('This email address is already added.');
+      return;
+    }
+
+    setFormData(prev => ({
+      ...prev,
+      notifyEmails: [...prev.notifyEmails, email]
+    }));
+
+    setEmailInput('');
+    setError(null);
   };
 
   const removeEmail = (email) => {
@@ -174,7 +195,7 @@ const ContactFormEditor = () => {
               </button>
             </div>
             <div className="flex flex-wrap gap-2 pt-2">
-              {formData.notifyEmails.length === 0 && <span className="text-xs text-zinc-400 dark:text-zinc-500 italic">No specific emails set. Will use system default.</span>}
+              {formData.notifyEmails.length === 0 && <span className="text-xs text-zinc-400 dark:text-zinc-500 italic">No recipients configured. Enquiries will only appear in the inbox.</span>}
               {formData.notifyEmails.map((email, i) => (
                 <div key={i} className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 rounded-lg text-sm border border-zinc-200 dark:border-zinc-700 transition-colors">
                   {email}

@@ -40,8 +40,8 @@ export const submitContactSchema = z.object({
     .nullable(),
     
   message: z.string().trim()
-    .min(10, "Message content context configuration requires at least 10 description tracking tokens")
-    .max(5000, "Payload input data buffer maximum threshold verification parameters alert triggers block"),
+  .min(2, "Please enter at least 2 characters in your message.")
+  .max(5000, "Message cannot exceed 5000 characters."),
   
   // STRUCTURAL FORM SYSTEM LIFECYCLE SEPARATION KEY IDENTIFIER
   formId: z.string().cuid("Target operational Headless Form identity structural formatting verification error parameters mismatch constraint"),
