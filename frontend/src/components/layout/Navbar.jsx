@@ -266,13 +266,6 @@ const Navbar = () => {
               
               {isServicesMobileOpen && (
                 <div className="flex flex-col space-y-3 mt-2 pl-4 py-2 border-l border-white/5 bg-white/5 rounded-lg animate-in fade-in slide-in-from-top-1 duration-150">
-                  <Link 
-                    to="/services" 
-                    onClick={() => setIsOpen(false)} 
-                    className="text-sm font-medium text-gray-300 hover:text-[#ffc300]"
-                  >
-                    All Services
-                  </Link>
                   {servicePages.length > 0 ? (
                     servicePages.map((page) => (
                       <Link
