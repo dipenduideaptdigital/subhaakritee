@@ -29,8 +29,9 @@ const ContactInfo = () => {
         name: fullName,
         email: formData.email,
         phone: formData.contactNo,
-        message: formData.message,
-        formId: "cmqzjpzfz0000t00s7pd31okk" 
+        message: formData.message.trim(),
+        formId: "cmqzjpzfz0000t00s7pd31okk",
+        sourcePage: window.location.pathname
       };
 
       await apiClient.post('/contacts/submit', payload);

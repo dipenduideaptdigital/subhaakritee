@@ -39,6 +39,15 @@ const ContactInfoBlock = ({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (formData.message.trim().length < 2) {
+      setStatus({
+        loading: false,
+        success: false,
+        error: "Please enter at least 2 characters in your message."
+      });
+      return;
+    }
     
     if (!formId) {
       setStatus({ loading: false, success: false, error: 'Configuration Error: No active Form ID is linked to this block.' });
@@ -60,9 +69,10 @@ const ContactInfoBlock = ({
         name: fullName,
         email: formData.email,
         phone: formData.contactNo,
-        message: formData.message,
+        message: formData.message.trim(),
         formId: formId,
-        recaptchaToken 
+        sourcePage: window.location.pathname,
+        recaptchaToken
       };
 
       await apiClient.post('/contacts/submit', payload);
@@ -222,7 +232,7 @@ const ContactInfoBlock = ({
 
               <div className="flex flex-col text-left">
                 <label className="text-sm font-medium text-gray-700 mb-2">Message</label>
-                <textarea name="message" value={formData.message} onChange={handleChange} placeholder="Write your message..." required rows="5" disabled={status.loading}
+                <textarea name="message" value={formData.message} onChange={handleChange} placeholder="Write your message..." required minLength={2} maxLength={5000} rows="5" disabled={status.loading}
                   className="w-full bg-white text-gray-900 px-5 py-4 border border-gray-300 outline-none placeholder:text-gray-400 placeholder:font-light focus:border-[#ffc300] transition-colors text-sm resize-y min-h-[120px] disabled:opacity-50"
                   style={{ borderRadius: '20px' }}
                 ></textarea>

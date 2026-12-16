@@ -32,6 +32,16 @@ const GetInTouch = ({ data, isModal = false, onClose }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (formData.message.trim().length < 2) {
+      setStatus({
+        loading: false,
+        success: false,
+        error: "Please enter at least 2 characters in your message."
+      });
+      return;
+    }
+
     setStatus({ loading: true, success: false, error: null });
 
     try {
@@ -40,8 +50,9 @@ const GetInTouch = ({ data, isModal = false, onClose }) => {
         name: fullName,
         email: formData.email,
         phone: formData.phone,
-        message: formData.message,
-        formId: data?.formId || "cmqzjpzfz0000t00s7pd31okk"
+        message: formData.message.trim(),
+        formId: data?.formId || "cmqzjpzfz0000t00s7pd31okk",
+        sourcePage: window.location.pathname
       };
 
       await apiClient.post('/contacts/submit', payload);
@@ -178,6 +189,8 @@ const GetInTouch = ({ data, isModal = false, onClose }) => {
                 rows={isModal ? 3 : 4} 
                 name="message"
                 required
+                minLength={2}
+                maxLength={5000}
                 disabled={status.loading}
                 value={formData.message}
                 onChange={handleChange}

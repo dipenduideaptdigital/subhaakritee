@@ -240,9 +240,22 @@ export const inviteAdminUser = async ({ name, email, systemRoleSlug, functionalR
         <p style="font-size: 12px; color: #888;">This secure link is valid for 48 hours.</p>
       </div>
     `
-  }).catch(err => logger.error({ message: "Invite email failed", error: err.message }));
+  }).catch((err) => {
+  logger.error({
+    message: "Invite email failed",
+    to: normalizedEmail,
+    error: err.message,
+    code: err.code,
+    response: err.response,
+  });
 
-  return invitation;
+  throw new AppError(
+    "Invitation created, but the email could not be sent. Cancel the pending invitation and try again.",
+    StatusCodes.BAD_GATEWAY
+  );
+});
+
+return invitation;
 };
 
 export const getUserDetailedProfile = async (userId) => {
