@@ -80,12 +80,12 @@ const MainLayout = () => {
       <Footer />
 
       {/* WhatsApp Floating Button */}
-      <WhatsAppButton />
+      <WhatsAppButton aboveBackToTop />
 
       {/* Back to Top Button */}
       {isBackToTopEnabled && (
         <div
-          className={`fixed bottom-28 right-6 z-[90] transition-all duration-500 ${
+          className={`fixed bottom-6 right-6 z-[90] transition-all duration-500 ${
             showTopBtn ? 'opacity-100 translate-y-0 visible' : 'opacity-0 translate-y-10 invisible'
           }`}
         >

@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { useDynamicHead } from './hooks/useDynamicHead';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useSearchParams } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 
 import MainLayout from './components/layout/MainLayout';
@@ -45,6 +45,7 @@ const BlogEditor = lazy(() => import('./pages/admin/blogs/BlogEditor'));
 const TaxonomyManager = lazy(() => import('./pages/admin/blogs/TaxonomyManager'));
 const GeneralSettings = lazy(() => import('./pages/admin/settings/GeneralSettings'));
 const CmsSettings = lazy(() => import('./pages/admin/settings/CmsSettings'));
+const FooterSettings = lazy(() => import('./pages/admin/settings/FooterSettings'));
 const WhatsAppSettings = lazy(() => import('./pages/admin/settings/WhatsAppSettings'));
 const SystemStateSettings = lazy(() => import('./pages/admin/settings/SystemStateSettings'));
 const RolesList = lazy(() => import('./pages/admin/roles/RolesList'));
@@ -57,6 +58,13 @@ const GlobalSuspenseFallback = () => (
     <div className="w-10 h-10 border-4 border-zinc-200 border-t-[#3B82F6] rounded-full animate-spin"></div>
   </div>
 );
+
+const HomeCustomizationRoute = () => {
+  const [searchParams] = useSearchParams();
+  return searchParams.get('tab') === 'footer'
+    ? <Navigate to="/admin/settings/footer" replace />
+    : <HomeCustomization />;
+};
 
 function App() {
   useDynamicHead();
@@ -99,7 +107,7 @@ function App() {
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<Navigate to="dashboard" replace />} />
               <Route path="dashboard" element={<Dashboard />} />
-              <Route path="home-customization" element={<HomeCustomization />} />
+              <Route path="home-customization" element={<HomeCustomizationRoute />} />
               <Route path="pages" element={<PageList />} />
               <Route path="pages/create" element={<PageEditor />} />
               <Route path="pages/edit/:id" element={<PageEditor />} />
@@ -130,6 +138,7 @@ function App() {
                 <Route path="roles/create" element={<RoleEditor />} />
                 <Route path="roles/edit/:id" element={<RoleEditor />} />
                 <Route path="cms" element={<CmsSettings />} />
+                <Route path="footer" element={<FooterSettings />} />
                 <Route path="whatsapp" element={<WhatsAppSettings />} />
                 <Route path="system" element={<SystemStateSettings />} />
               </Route>

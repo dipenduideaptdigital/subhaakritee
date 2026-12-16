@@ -1,13 +1,113 @@
-import React from 'react';
-import { Settings, Plus, Trash2, Mail, Phone, MapPin, Globe } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Settings, Plus, Trash2, Mail, Phone, MapPin, ArrowLeftRight, GripVertical } from 'lucide-react';
+
+const defaultColumns = [
+  { linksKey: 'links2', titleKey: 'linksTitle2' },
+  { linksKey: 'links1', titleKey: 'linksTitle1' }
+];
+const linkInputClass = 'mt-1 w-full min-w-0 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100';
+
+const getDropIndex = (list, x, y) => {
+  const row = document.elementFromPoint(x, y)?.closest('[data-link-index]');
+  return row?.parentElement === list ? Number(row.dataset.linkIndex) : null;
+};
 
 const FooterCustomization = ({
   footerData,
   onChange,
   onLinkChange,
   onAddLink,
-  onDeleteLink
+  onDeleteLink,
+  onMoveLink,
+  onSwapColumns
 }) => {
+  const columns = footerData.reverseLinkColumns ? [...defaultColumns].reverse() : defaultColumns;
+  const dragRef = useRef(null);
+  const scrollFrameRef = useRef(null);
+  const [dragPreview, setDragPreview] = useState(null);
+
+  useEffect(() => () => cancelAnimationFrame(scrollFrameRef.current), []);
+
+  const updateDropTarget = (drag) => {
+    const dropIndex = getDropIndex(drag.list, drag.x, drag.y);
+    if (dropIndex === drag.dropIndex) return;
+
+    drag.dropIndex = dropIndex;
+    setDragPreview({ columnKey: drag.columnKey, index: drag.index, dropIndex });
+  };
+
+  const scrollWhileDragging = () => {
+    const drag = dragRef.current;
+    if (!drag) return;
+
+    const { top, bottom, left, right } = drag.list.getBoundingClientRect();
+    if (drag.x >= left && drag.x <= right && drag.y >= top && drag.y <= bottom) {
+      const previousScroll = drag.list.scrollTop;
+      if (drag.y < top + 36) drag.list.scrollTop -= 8;
+      if (drag.y > bottom - 36) drag.list.scrollTop += 8;
+      if (drag.list.scrollTop !== previousScroll) updateDropTarget(drag);
+    }
+
+    scrollFrameRef.current = requestAnimationFrame(scrollWhileDragging);
+  };
+
+  const startDrag = (event, columnKey, index) => {
+    if (event.button !== 0 || dragRef.current) return;
+
+    const handle = event.currentTarget;
+    const list = handle.closest('[data-link-list]');
+    handle.setPointerCapture(event.pointerId);
+    dragRef.current = {
+      columnKey,
+      index,
+      dropIndex: index,
+      list,
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+    };
+    setDragPreview({ columnKey, index, dropIndex: index });
+    scrollFrameRef.current = requestAnimationFrame(scrollWhileDragging);
+  };
+
+  const moveDrag = (event) => {
+    const drag = dragRef.current;
+    if (drag?.pointerId !== event.pointerId) return;
+
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    updateDropTarget(drag);
+  };
+
+  const finishDrag = (event, dropped = false) => {
+    const drag = dragRef.current;
+    if (drag?.pointerId !== event.pointerId) return;
+
+    dragRef.current = null;
+    cancelAnimationFrame(scrollFrameRef.current);
+    setDragPreview(null);
+
+    if (dropped) {
+      const dropIndex = getDropIndex(drag.list, event.clientX, event.clientY);
+      if (dropIndex !== null && dropIndex !== drag.index) {
+        onMoveLink(drag.columnKey, drag.index, dropIndex);
+      }
+    }
+  };
+
+  const moveWithKeyboard = (event, columnKey, index) => {
+    if (dragRef.current || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
+
+    event.preventDefault();
+    const nextIndex = index + (event.key === 'ArrowUp' ? -1 : 1);
+    const list = event.currentTarget.closest('[data-link-list]');
+    const nextHandle = list.querySelector(`[data-link-index="${nextIndex}"] [data-link-handle]`);
+    if (nextHandle) {
+      onMoveLink(columnKey, index, nextIndex);
+      nextHandle.focus();
+    }
+  };
+
   return (
     <div className="space-y-8 font-sans text-left transition-colors duration-300">
       {/* General Settings Section */}
@@ -39,6 +139,22 @@ const FooterCustomization = ({
                 value={footerData.copyrightText || ''}
                 onChange={onChange}
                 className="w-full px-4 py-3 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-purple-500/20 dark:focus:ring-purple-400/20 focus:border-purple-500 dark:focus:border-purple-400 focus:bg-white dark:focus:bg-zinc-900 transition-all text-sm"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="footer-developer-credit-url" className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+                IdeaptDigital Website URL
+              </label>
+              <input
+                id="footer-developer-credit-url"
+                type="url"
+                name="developerCreditUrl"
+                value={footerData.developerCreditUrl || ''}
+                onChange={onChange}
+                maxLength={255}
+                placeholder="https://"
+                className={linkInputClass}
               />
             </div>
 
@@ -164,134 +280,117 @@ const FooterCustomization = ({
         </div>
       </div>
 
-      {/* Link Columns Customization */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Column 1 Links */}
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl shadow-sm border border-zinc-200 dark:border-zinc-800 overflow-hidden transition-colors duration-300">
-          <div className="px-8 py-6 border-b border-zinc-100 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/50 flex justify-between items-center transition-colors duration-300">
-            <div className="flex items-center gap-3">
-              <Globe className="w-6 h-6 text-blue-600 dark:text-blue-400 transition-colors" />
-              <h2 className="text-lg font-semibold text-zinc-800 dark:text-zinc-100 transition-colors">Links Column 1</h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => onAddLink('links1')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-lg text-xs font-semibold hover:bg-zinc-800 dark:hover:bg-white transition-colors cursor-pointer shadow-sm focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
-            >
-              <Plus className="w-3.5 h-3.5" /> Add Link
-            </button>
-          </div>
+      <section aria-labelledby="footer-link-columns" className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="footer-link-columns" className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Link Columns</h2>
+          <button
+            type="button"
+            onClick={onSwapColumns}
+            className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 px-3 py-2 text-sm font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+          >
+            <ArrowLeftRight className="h-4 w-4" /> Swap Column Positions
+          </button>
+        </div>
+        <p id="footer-link-reorder-help" className="text-sm text-zinc-600 dark:text-zinc-400">
+          Drag a link by its handle to reorder it within its column. With the handle focused, you can also use the arrow keys.
+        </p>
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+          {columns.map(({ linksKey, titleKey }, position) => {
+            const title = footerData[titleKey];
+            const links = footerData[linksKey] || [];
 
-          <div className="p-8 space-y-6">
-            <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2 transition-colors">Column Title</label>
-              <input
-                type="text"
-                name="linksTitle1"
-                value={footerData.linksTitle1 || ''}
-                onChange={onChange}
-                className="w-full px-4 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-blue-400/20 focus:border-blue-500 dark:focus:border-blue-400 focus:bg-white dark:focus:bg-zinc-900 transition-all text-sm font-medium"
-              />
-            </div>
-
-            <div className="space-y-4 max-h-[350px] overflow-y-auto pr-2 custom-scrollbar">
-              {(footerData.links1 || []).map((link, idx) => (
-                <div key={idx} className="flex gap-3 items-center p-4 bg-zinc-50/80 dark:bg-zinc-800/40 border border-zinc-200 dark:border-zinc-700/50 rounded-xl transition-colors duration-300">
-                  <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <input
-                      type="text"
-                      placeholder="Label"
-                      value={link.label || ''}
-                      onChange={(e) => onLinkChange('links1', idx, 'label', e.target.value)}
-                      className="px-3 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-blue-400/20 focus:border-blue-500 dark:focus:border-blue-400 transition-all text-xs font-medium"
-                    />
-                    <input
-                      type="text"
-                      placeholder="URL"
-                      value={link.url || ''}
-                      onChange={(e) => onLinkChange('links1', idx, 'url', e.target.value)}
-                      className="px-3 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-blue-400/20 focus:border-blue-500 dark:focus:border-blue-400 transition-all text-xs font-medium"
-                    />
-                  </div>
+            return (
+              <div key={linksKey} className="min-w-0 rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-5 py-4 dark:border-zinc-800">
+                  <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">
+                    {position === 0 ? 'Left' : 'Right'} Column / {title || 'Untitled'}
+                  </h3>
                   <button
                     type="button"
-                    onClick={() => onDeleteLink('links1', idx)}
-                    className="p-2.5 text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-300 rounded-lg transition-colors cursor-pointer"
+                    onClick={() => onAddLink(linksKey)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-2 text-xs font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Plus className="h-3.5 w-3.5" /> Add Link
                   </button>
                 </div>
-              ))}
-              {(footerData.links1 || []).length === 0 && (
-                <p className="text-zinc-400 dark:text-zinc-500 text-xs italic text-center py-4 transition-colors">No links added yet.</p>
-              )}
-            </div>
-          </div>
-        </div>
 
-        {/* Column 2 Links */}
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl shadow-sm border border-zinc-200 dark:border-zinc-800 overflow-hidden transition-colors duration-300">
-          <div className="px-8 py-6 border-b border-zinc-100 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/50 flex justify-between items-center transition-colors duration-300">
-            <div className="flex items-center gap-3">
-              <Globe className="w-6 h-6 text-blue-600 dark:text-blue-400 transition-colors" />
-              <h2 className="text-lg font-semibold text-zinc-800 dark:text-zinc-100 transition-colors">Links Column 2</h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => onAddLink('links2')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-lg text-xs font-semibold hover:bg-zinc-800 dark:hover:bg-white transition-colors cursor-pointer shadow-sm focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
-            >
-              <Plus className="w-3.5 h-3.5" /> Add Link
-            </button>
-          </div>
-
-          <div className="p-8 space-y-6">
-            <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2 transition-colors">Column Title</label>
-              <input
-                type="text"
-                name="linksTitle2"
-                value={footerData.linksTitle2 || ''}
-                onChange={onChange}
-                className="w-full px-4 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-blue-400/20 focus:border-blue-500 dark:focus:border-blue-400 focus:bg-white dark:focus:bg-zinc-900 transition-all text-sm font-medium"
-              />
-            </div>
-
-            <div className="space-y-4 max-h-[350px] overflow-y-auto pr-2 custom-scrollbar">
-              {(footerData.links2 || []).map((link, idx) => (
-                <div key={idx} className="flex gap-3 items-center p-4 bg-zinc-50/80 dark:bg-zinc-800/40 border border-zinc-200 dark:border-zinc-700/50 rounded-xl transition-colors duration-300">
-                  <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-4 p-5">
+                  <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                    Column Title
                     <input
                       type="text"
-                      placeholder="Label"
-                      value={link.label || ''}
-                      onChange={(e) => onLinkChange('links2', idx, 'label', e.target.value)}
-                      className="px-3 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-blue-400/20 focus:border-blue-500 dark:focus:border-blue-400 transition-all text-xs font-medium"
+                      name={titleKey}
+                      value={title || ''}
+                      onChange={onChange}
+                      className={linkInputClass}
                     />
-                    <input
-                      type="text"
-                      placeholder="URL"
-                      value={link.url || ''}
-                      onChange={(e) => onLinkChange('links2', idx, 'url', e.target.value)}
-                      className="px-3 py-2 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-blue-400/20 focus:border-blue-500 dark:focus:border-blue-400 transition-all text-xs font-medium"
-                    />
+                  </label>
+                  <div data-link-list className="max-h-[min(420px,55dvh)] space-y-3 overflow-y-auto p-1">
+                    {links.map((link, index) => (
+                      <div
+                        key={index}
+                        data-link-index={index}
+                        className={`flex items-start gap-2 rounded-xl border border-zinc-200 p-3 dark:border-zinc-800 ${
+                          dragPreview?.columnKey === linksKey && dragPreview.index === index ? 'opacity-50' : ''
+                        } ${
+                          dragPreview?.columnKey === linksKey && dragPreview.dropIndex === index && dragPreview.index !== index
+                            ? (dragPreview.index < index ? 'border-b-2 !border-b-blue-600' : 'border-t-2 !border-t-blue-600')
+                            : ''
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          data-link-handle
+                          aria-label={`Reorder ${link.label || 'link'}, position ${index + 1} of ${links.length}`}
+                          aria-describedby="footer-link-reorder-help"
+                          title="Drag to reorder"
+                          onPointerDown={(event) => startDrag(event, linksKey, index)}
+                          onPointerMove={moveDrag}
+                          onPointerUp={(event) => finishDrag(event, true)}
+                          onPointerCancel={finishDrag}
+                          onLostPointerCapture={finishDrag}
+                          onKeyDown={(event) => moveWithKeyboard(event, linksKey, index)}
+                          className="shrink-0 touch-none cursor-grab select-none rounded-md p-2 text-zinc-600 hover:bg-zinc-100 active:cursor-grabbing dark:text-zinc-300 dark:hover:bg-zinc-800"
+                        >
+                          <GripVertical className="h-5 w-5" aria-hidden="true" />
+                        </button>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <input
+                            type="text"
+                            aria-label={`Link ${index + 1} label`}
+                            placeholder="Label"
+                            value={link.label || ''}
+                            onChange={(event) => onLinkChange(linksKey, index, 'label', event.target.value)}
+                            className={linkInputClass}
+                          />
+                          <input
+                            type="text"
+                            aria-label={`Link ${index + 1} URL`}
+                            placeholder="URL"
+                            value={link.url || ''}
+                            onChange={(event) => onLinkChange(linksKey, index, 'url', event.target.value)}
+                            className={linkInputClass}
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          aria-label={`Delete ${link.label || 'link'}`}
+                          title="Delete link"
+                          onClick={() => onDeleteLink(linksKey, index)}
+                          className="shrink-0 rounded-md p-2 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ))}
+                    {links.length === 0 && <p className="text-sm text-zinc-500">No links added yet.</p>}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => onDeleteLink('links2', idx)}
-                    className="p-2.5 text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-300 rounded-lg transition-colors cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
                 </div>
-              ))}
-              {(footerData.links2 || []).length === 0 && (
-                <p className="text-zinc-400 dark:text-zinc-500 text-xs italic text-center py-4 transition-colors">No links added yet.</p>
-              )}
-            </div>
-          </div>
+              </div>
+            );
+          })}
         </div>
-      </div>
+      </section>
     </div>
   );
 };

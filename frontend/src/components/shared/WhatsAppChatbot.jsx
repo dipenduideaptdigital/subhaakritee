@@ -219,9 +219,9 @@ const WhatsAppChatbot = ({ isOpen, onClose, configuredPhoneNumber, configuredDef
   const activeOptions = chatbotSteps[currentStep]?.options || [];
 
   return (
-    <div className="fixed bottom-24 right-6 z-[9999] w-[calc(100vw-2rem)] sm:w-[380px] h-[500px] bg-zinc-50 rounded-2xl shadow-2xl flex flex-col border border-zinc-200/80 overflow-hidden animate-fade-in-down select-none font-sans">
+    <div className="absolute bottom-full right-0 mb-2 z-[9999] w-[calc(100vw-2rem)] sm:w-[380px] h-[500px] max-h-[calc(100dvh-var(--whatsapp-bottom)-5.5rem)] bg-zinc-50 rounded-2xl shadow-2xl flex flex-col border border-zinc-200/80 overflow-hidden animate-fade-in-down select-none font-sans">
       {/* Header */}
-      <div className="bg-gradient-to-r from-emerald-600 to-teal-700 text-white px-4 py-3 flex items-center justify-between shadow-md">
+      <div className="bg-gradient-to-r from-emerald-600 to-teal-700 text-white px-4 py-3 flex shrink-0 items-center justify-between shadow-md">
         <div className="flex items-center gap-3">
           <div className="relative w-10 h-10 rounded-full bg-white flex items-center justify-center p-1 shadow-inner overflow-hidden border border-emerald-500">
             <img src={SubhaakritiLogo} alt="Subhaakritee Logo" className="w-8 h-8 object-contain" />
@@ -296,7 +296,7 @@ const WhatsAppChatbot = ({ isOpen, onClose, configuredPhoneNumber, configuredDef
       </div>
 
       {/* Interactive Options list */}
-      <div className="p-3 bg-white border-t border-zinc-100 flex flex-col gap-2 shrink-0">
+      <div className="p-3 bg-white border-t border-zinc-100 flex flex-col gap-2 shrink-0 max-h-[55%] overflow-y-auto">
         {!isTyping && activeOptions.length > 0 && (
           <div className="flex flex-col gap-2">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
