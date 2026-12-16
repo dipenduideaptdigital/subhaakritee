@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink, Outlet, Navigate, useLocation } from 'react-router-dom';
-import { Settings, Users, Shield, SlidersHorizontal, Layout, MessageSquare, ShieldAlert } from 'lucide-react';
+import { Settings, Users, Shield, SlidersHorizontal, Layout, PanelBottom, MessageSquare, ShieldAlert } from 'lucide-react';
 import { usePermission } from '../../hooks/usePermission';
 // import { useAuth } from '../../context/AuthContext';
 import { useSelector } from 'react-redux';
@@ -16,6 +16,7 @@ const SettingsLayout = () => {
     { name: 'Team & Users', path: '/admin/settings/users', icon: Users, permission: 'user.view' },
     { name: 'Access Roles', path: '/admin/settings/roles', icon: Shield, permission: 'role.view' },
     { name: 'CMS Settings', path: '/admin/settings/cms', icon: Layout, permission: 'settings.manage' },
+    { name: 'Footer Settings', path: '/admin/settings/footer', icon: PanelBottom, permission: 'page.edit' },
     { name: 'WhatsApp Settings', path: '/admin/settings/whatsapp', icon: MessageSquare, permission: 'settings.manage' },
     { name: 'Maintenance Mode', path: '/admin/settings/system', icon: ShieldAlert, superAdminOnly: true },
   ];

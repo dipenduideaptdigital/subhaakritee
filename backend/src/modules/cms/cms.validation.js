@@ -268,6 +268,10 @@ export const footerSchema = z.object({
     facebook: z.string().max(255).optional(),
     linkedin: z.string().max(255).optional(),
     copyrightText: z.string().max(255).optional(),
+    developerCreditUrl: z.string().trim().max(255)
+      .pipe(z.union([z.literal(""), z.url({ protocol: /^https?$/ })]))
+      .optional(),
+    reverseLinkColumns: z.boolean().optional(),
     linksTitle1: z.string().max(100).optional(),
     linksTitle2: z.string().max(100).optional(),
     links1: z.array(

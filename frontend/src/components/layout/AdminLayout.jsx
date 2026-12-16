@@ -108,7 +108,6 @@ const AdminLayout = () => {
 
   const [openMenus, setOpenMenus] = useState({
     'Blogs': location.pathname.includes('/admin/blogs'),
-    'Home page': location.pathname.includes('/admin/home-customization'),
     'Contacts': location.pathname.includes('/admin/contact')
   });
   
@@ -145,21 +144,13 @@ const AdminLayout = () => {
     navigate('/login?mode=admin');
   };
 
-  const canViewSettings = hasPermission('settings.manage') || hasPermission('user.view') || hasPermission('role.view');
+  const canViewSettings = hasPermission('settings.manage') || hasPermission('user.view') || hasPermission('role.view') || hasPermission('page.edit');
 
   const navItems = [
     { name: 'Dashboard', icon: LayoutDashboard, path: '/admin/dashboard', superAdminOnly: true },
     { name: 'Media Library', icon: FolderOpen, path: '/admin/media', permission: 'media.view' },
     { name: 'Landing pages', icon: FileText, path: '/admin/pages', permission: 'page.view' },
-    { 
-      name: 'Home page', 
-      icon: ImageIcon, 
-      permission: 'page.edit',
-      children: [
-        { name: 'Home Customization', path: '/admin/home-customization', permission: 'page.edit' },
-        { name: 'Footer Settings', path: '/admin/home-customization?tab=footer', permission: 'page.edit' },
-      ]
-    },
+    { name: 'Home page', icon: ImageIcon, path: '/admin/home-customization', permission: 'page.edit' },
     { name: 'Pages', icon: Layers, path: '/admin/site-pages', permission: 'page.view' },
     { name: 'Service Pages', icon: Wrench, path: '/admin/services', permission: 'page.view' },
     { 

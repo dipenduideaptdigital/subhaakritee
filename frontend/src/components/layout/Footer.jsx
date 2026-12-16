@@ -56,6 +56,13 @@ const Footer = () => {
   const links1 = footerData?.links1 || defaultSupportLinks;
   const links2 = footerData?.links2 || defaultCompanyLinks;
 
+  const linkColumns = [
+    { key: 'company', title: linksTitle2, links: links2 },
+    { key: 'support', title: linksTitle1, links: links1 }
+  ];
+  if (footerData?.reverseLinkColumns) linkColumns.reverse();
+
+  const developerCreditUrl = footerData?.developerCreditUrl;
   const copyrightText = footerData?.copyrightText || `Copyright Subhaakritee - All Rights Reserved.`;
 
   const handleLinkClick = () => {
@@ -71,7 +78,7 @@ const Footer = () => {
             href={link.url} 
             target="_blank" 
             rel="noopener noreferrer" 
-            className="hover:text-[#ffc300] hover:text-[14px] sm:hover:text-[16px] inline-block transition-all duration-300 ease-in-out"
+            className="hover:text-[#ffc300] inline-block transition-colors duration-300 ease-in-out"
           >
             {link.label}
           </a>
@@ -79,7 +86,7 @@ const Footer = () => {
           <Link 
             to={link.url} 
             onClick={handleLinkClick}
-            className="hover:text-[#ffc300] hover:text-[14px] sm:hover:text-[16px] inline-block transition-all duration-300 ease-in-out"
+            className="hover:text-[#ffc300] inline-block transition-colors duration-300 ease-in-out"
           >
             {link.label}
           </Link>
@@ -116,21 +123,14 @@ const Footer = () => {
             </div>
           </div>
 
-          {/* Column 2: Company Links */}
-          <div className="col-span-1 flex flex-col items-start text-left lg:pl-4 ml-15">
-            <h4 className="text-xs sm:text-sm font-semibold tracking-wider text-gray-200 uppercase mb-3 sm:mb-4">{linksTitle2}</h4>
-            <ul className="space-y-2.5 sm:space-y-3 text-gray-400 font-light text-xs sm:text-sm flex flex-col items-start">
-              {links2.map(renderLink)}
-            </ul>
-          </div>
-
-          {/* Column 3: Support Links */}
-          <div className="col-span-1 flex flex-col items-start text-left ml-14">
-            <h4 className="text-xs sm:text-sm font-semibold tracking-wider text-gray-200 uppercase mb-3 sm:mb-4">{linksTitle1}</h4>
-            <ul className="space-y-2.5 sm:space-y-3 text-gray-400 font-light text-xs sm:text-sm flex flex-col items-start">
-              {links1.map(renderLink)}
-            </ul>
-          </div>
+          {linkColumns.map(({ key, title, links }, index) => (
+            <div key={key} className={`col-span-1 flex flex-col items-start text-left ${index === 0 ? 'lg:pl-4 ml-15' : 'ml-14'}`}>
+              <h4 className="text-xs sm:text-sm font-semibold tracking-wider text-gray-200 uppercase mb-3 sm:mb-4">{title}</h4>
+              <ul className="space-y-2.5 sm:space-y-3 text-gray-400 font-light text-xs sm:text-sm flex flex-col items-start">
+                {links.map(renderLink)}
+              </ul>
+            </div>
+          ))}
 
           {/* Column 4: Contact & Socials */}
           <div className="col-span-2 lg:col-span-1 space-y-5 sm:space-y-6 flex flex-col items-center text-center lg:items-start lg:text-left pt-2 sm:pt-0">
@@ -174,7 +174,12 @@ const Footer = () => {
         <div className="flex flex-col sm:flex-row justify-between items-center pt-6 sm:pt-8 border-t border-zinc-800/50 text-[11px] sm:text-xs text-gray-500 font-light gap-3 sm:gap-0 text-center sm:text-left">
           <p>&copy; {new Date().getFullYear()} {copyrightText}</p>
           <p className="flex items-center gap-1">
-            Designed & Developed By <a href="#" className="text-gray-300 font-medium hover:text-white transition-colors">IdeaptDigital</a>
+            Designed &amp; Developed By{' '}
+            {developerCreditUrl ? (
+              <a href={developerCreditUrl} className="text-gray-300 font-medium hover:text-white transition-colors">IdeaptDigital</a>
+            ) : (
+              <span className="font-medium text-gray-300">IdeaptDigital</span>
+            )}
           </p>
         </div>
       </div>

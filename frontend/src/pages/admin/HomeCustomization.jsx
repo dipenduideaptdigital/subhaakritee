@@ -14,7 +14,6 @@ import VideoBannerCustomization from '../../components/admin/VideoBannerCustomiz
 import BlogSectionCustomization from '../../components/admin/BlogSectionCustomization';
 import GalleryCustomization from '../../components/admin/GalleryCustomization';
 import CtaCustomization from '../../components/admin/CtaCustomization';
-import FooterCustomization from '../../components/admin/FooterCustomization';
 import apiClient from '../../api/client'; 
 
 const getAssetUrl = (path) => {
@@ -50,7 +49,7 @@ const HomeCustomization = () => {
   const dropdownRef = useRef(null);
 
   useEffect(() => {
-    if (tabParam && (TABS.some(t => t.key === tabParam) || tabParam === 'footer')) {
+    if (tabParam && TABS.some(t => t.key === tabParam)) {
       setActiveTab(tabParam);
     } else if (!tabParam) {
       setActiveTab('hero');
@@ -279,39 +278,6 @@ const HomeCustomization = () => {
     buttonText: 'BOOK A FREE CONSULTATION'
   });
 
-  // 14. Footer State
-  const [footerData, setFooterData] = useState({
-    description: "We transform your vision into beautifully crafted spaces.",
-    address: "Office: AG 40 , Sector II, Salt Lake City,\nKolkata: 700091",
-    phone: "+91 9831-637-409",
-    phone2: "",
-    email: "Subhaakritee@Hotmail.Com",
-    email2: "",
-    instagram: "#",
-    twitter: "#",
-    facebook: "#",
-    linkedin: "#",
-    copyrightText: "Copyright Subhaakritee - All Rights Reserved.",
-    linksTitle1: "Support",
-    linksTitle2: "Company",
-    links1: [
-      { label: "Our Project", url: "/projects" },
-      { label: "Partners", url: "/partners" },
-      { label: "Partners Program", url: "/partners-program" },
-      { label: "Affiliate Program", url: "/affiliate-program" },
-      { label: "Terms & Conditions", url: "/terms" },
-      { label: "Support Center", url: "/support" }
-    ],
-    links2: [
-      { label: "About Us", url: "/about" },
-      { label: "Services", url: "/services" },
-      { label: "Careers", url: "/careers" },
-      { label: "Our Team", url: "/team" },
-      { label: "Blog", url: "/blog" },
-      { label: "Contact Us", url: "/contact" }
-    ]
-  });
-
   // Previews
   const [previewBack, setPreviewBack] = useState('');
   const [previewFront, setPreviewFront] = useState('');
@@ -371,7 +337,6 @@ const HomeCustomization = () => {
         blogSectionRes,
         galleryRes,
         ctaRes,
-        footerRes,
         pagesRes
       ] = await Promise.allSettled([
         apiClient.get('/cms/section/homepage_hero'),
@@ -387,7 +352,6 @@ const HomeCustomization = () => {
         apiClient.get('/cms/section/homepage_blog_section'),
         apiClient.get('/cms/section/homepage_gallery'),
         apiClient.get('/cms/section/homepage_cta'),
-        apiClient.get('/cms/section/homepage_footer'),
         apiClient.get('/admin/pages')
       ]);
 
@@ -598,12 +562,6 @@ const HomeCustomization = () => {
       if (ctaRes.status === 'fulfilled' && ctaRes.value.data?.data?.content) {
         const content = ctaRes.value.data.data.content;
         if (Object.keys(content).length > 0) setCtaData(content);
-      }
-
-      // 14. Footer
-      if (footerRes.status === 'fulfilled' && footerRes.value.data?.data?.content) {
-        const content = footerRes.value.data.data.content;
-        if (Object.keys(content).length > 0) setFooterData(content);
       }
     } catch (error) {
       console.error('Failed to fetch homepage data:', error);
@@ -1169,34 +1127,6 @@ const HomeCustomization = () => {
   };
 
   
-  const handleFooterInputChange = (e) => {
-    const { name, value } = e.target;
-    setFooterData(prev => ({ ...prev, [name]: value }));
-  };
-
-  const handleFooterLinkChange = (columnKey, index, field, value) => {
-    setFooterData(prev => {
-      const updatedLinks = [...prev[columnKey]];
-      updatedLinks[index] = { ...updatedLinks[index], [field]: value };
-      return { ...prev, [columnKey]: updatedLinks };
-    });
-  };
-
-  const handleFooterAddLink = (columnKey) => {
-    setFooterData(prev => {
-      const updatedLinks = [...(prev[columnKey] || [])];
-      updatedLinks.push({ label: 'New Link', url: '#' });
-      return { ...prev, [columnKey]: updatedLinks };
-    });
-  };
-
-  const handleFooterDeleteLink = (columnKey, index) => {
-    setFooterData(prev => {
-      const updatedLinks = prev[columnKey].filter((_, i) => i !== index);
-      return { ...prev, [columnKey]: updatedLinks };
-    });
-  };
-
   const getVisibilityState = () => {
     switch (activeTab) {
       case 'hero': return heroData.isVisible !== false;
@@ -1256,7 +1186,6 @@ const HomeCustomization = () => {
       else if (activeTab === 'blog_section') payload = { content: blogSectionData };
       else if (activeTab === 'gallery') payload = { content: galleryData };
       else if (activeTab === 'cta') payload = { content: ctaData };
-      else if (activeTab === 'footer') payload = { content: footerData };
 
       const res = await apiClient.put(url, payload);
       
@@ -1285,12 +1214,10 @@ const HomeCustomization = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-zinc-100 tracking-tight">
-            {activeTab === 'footer' ? 'Footer Settings Customization' : 'Home Page Customization'}
+            Home Page Customization
           </h1>
           <p className="text-zinc-500 dark:text-zinc-400 mt-1 text-sm sm:text-base">
-            {activeTab === 'footer'
-              ? 'Manage the navigation links, contact info, and copyright settings for the website footer.'
-              : 'Manage the content and images for your main landing page.'}
+            Manage the content and images for your main landing page.
           </p>
         </div>
         
@@ -1319,79 +1246,75 @@ const HomeCustomization = () => {
       )}
 
       {/* Component Selector Dropdown */}
-      {activeTab !== 'footer' && (
-        <div className="relative mb-6 z-40" ref={dropdownRef}>
-          <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2 transition-colors">Select Component to Edit</label>
-          <button
-            onClick={() => setDropdownOpen(!dropdownOpen)}
-            className="w-full sm:max-w-md flex items-center justify-between bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 px-4 py-3 rounded-xl shadow-sm hover:border-zinc-300 dark:hover:border-zinc-600 transition-all focus:outline-none focus:ring-2 focus:ring-zinc-900/10 dark:focus:ring-zinc-100/10"
-          >
-            <div className="flex items-center gap-3">
-              <div className="bg-zinc-100 dark:bg-zinc-800 p-2 rounded-lg transition-colors">
-                {(() => {
-                  const ActiveIcon = TABS.find(t => t.key === activeTab)?.icon || ImageIcon;
-                  return <ActiveIcon className="w-5 h-5 text-zinc-700 dark:text-zinc-300" />;
-                })()}
-              </div>
-              <span className="font-semibold text-zinc-900 dark:text-zinc-100 transition-colors">
-                {TABS.find(t => t.key === activeTab)?.label || 'Select Component'}
-              </span>
+      <div className="relative mb-6 z-40" ref={dropdownRef}>
+        <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2 transition-colors">Select Component to Edit</label>
+        <button
+          onClick={() => setDropdownOpen(!dropdownOpen)}
+          className="w-full sm:max-w-md flex items-center justify-between bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 px-4 py-3 rounded-xl shadow-sm hover:border-zinc-300 dark:hover:border-zinc-600 transition-all focus:outline-none focus:ring-2 focus:ring-zinc-900/10 dark:focus:ring-zinc-100/10"
+        >
+          <div className="flex items-center gap-3">
+            <div className="bg-zinc-100 dark:bg-zinc-800 p-2 rounded-lg transition-colors">
+              {(() => {
+                const ActiveIcon = TABS.find(t => t.key === activeTab)?.icon || ImageIcon;
+                return <ActiveIcon className="w-5 h-5 text-zinc-700 dark:text-zinc-300" />;
+              })()}
             </div>
-            <ChevronDown className={`w-5 h-5 text-zinc-400 dark:text-zinc-500 transition-transform duration-200 ${dropdownOpen ? 'rotate-180' : ''}`} />
-          </button>
+            <span className="font-semibold text-zinc-900 dark:text-zinc-100 transition-colors">
+              {TABS.find(t => t.key === activeTab)?.label || 'Select Component'}
+            </span>
+          </div>
+          <ChevronDown className={`w-5 h-5 text-zinc-400 dark:text-zinc-500 transition-transform duration-200 ${dropdownOpen ? 'rotate-180' : ''}`} />
+        </button>
 
-          {dropdownOpen && (
-            <div className="absolute left-0 mt-2 w-full sm:max-w-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl shadow-xl max-h-80 overflow-y-auto animate-in fade-in slide-in-from-top-2 transition-colors">
-              <div className="p-2 grid gap-1">
-                {TABS.map((tab) => (
-                  <button
-                    key={tab.key}
-                    onClick={() => {
-                      setActiveTab(tab.key);
-                      setSearchParams(tab.key === 'hero' ? {} : { tab: tab.key });
-                      setDropdownOpen(false);
-                    }}
-                    className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all w-full text-left group ${
-                      activeTab === tab.key 
-                        ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 shadow-md' 
-                        : 'hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200'
-                    }`}
-                  >
-                    <tab.icon className={`w-4 h-4 ${activeTab === tab.key ? 'text-zinc-300 dark:text-zinc-600' : 'text-zinc-500 dark:text-zinc-500 group-hover:text-zinc-700 dark:group-hover:text-zinc-300'}`} />
-                    <span className="font-medium text-sm">{tab.label}</span>
-                    {activeTab === tab.key && (
-                      <CheckCircle className="w-4 h-4 text-emerald-400 dark:text-emerald-600 ml-auto" />
-                    )}
-                  </button>
-                ))}
-              </div>
+        {dropdownOpen && (
+          <div className="absolute left-0 mt-2 w-full sm:max-w-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl shadow-xl max-h-80 overflow-y-auto animate-in fade-in slide-in-from-top-2 transition-colors">
+            <div className="p-2 grid gap-1">
+              {TABS.map((tab) => (
+                <button
+                  key={tab.key}
+                  onClick={() => {
+                    setActiveTab(tab.key);
+                    setSearchParams(tab.key === 'hero' ? {} : { tab: tab.key });
+                    setDropdownOpen(false);
+                  }}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all w-full text-left group ${
+                    activeTab === tab.key
+                      ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 shadow-md'
+                      : 'hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200'
+                  }`}
+                >
+                  <tab.icon className={`w-4 h-4 ${activeTab === tab.key ? 'text-zinc-300 dark:text-zinc-600' : 'text-zinc-500 dark:text-zinc-500 group-hover:text-zinc-700 dark:group-hover:text-zinc-300'}`} />
+                  <span className="font-medium text-sm">{tab.label}</span>
+                  {activeTab === tab.key && (
+                    <CheckCircle className="w-4 h-4 text-emerald-400 dark:text-emerald-600 ml-auto" />
+                  )}
+                </button>
+              ))}
             </div>
-          )}
-        </div>
-      )}
+          </div>
+        )}
+      </div>
 
       {/* Section Visibility Master Toggle */}
-      {activeTab !== 'footer' && (
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl shadow-sm border border-zinc-200 dark:border-zinc-800 p-6 flex items-center justify-between mb-6 transition-colors duration-300">
-          <div>
-            <h3 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">Show on Homepage</h3>
-          </div>
-          <label className="flex items-center cursor-pointer">
-            <div className="relative">
-              <input 
-                type="checkbox" 
-                checked={getVisibilityState()} 
-                onChange={handleVisibilityToggle} 
-                className="sr-only" 
-              />
-              <div className={`block w-12 h-7 rounded-full transition-colors duration-300 ${getVisibilityState() ? 'bg-emerald-500' : 'bg-zinc-300 dark:bg-zinc-700'}`}></div>
-              <div className={`absolute left-1 top-1 bg-white w-5 h-5 rounded-full transition-transform duration-300 ${getVisibilityState() ? 'transform translate-x-5' : ''}`}></div>
-            </div>
-          </label>
+      <div className="bg-white dark:bg-zinc-900 rounded-2xl shadow-sm border border-zinc-200 dark:border-zinc-800 p-6 flex items-center justify-between mb-6 transition-colors duration-300">
+        <div>
+          <h3 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">Show on Homepage</h3>
         </div>
-      )}
+        <label className="flex items-center cursor-pointer">
+          <div className="relative">
+            <input
+              type="checkbox"
+              checked={getVisibilityState()}
+              onChange={handleVisibilityToggle}
+              className="sr-only"
+            />
+            <div className={`block w-12 h-7 rounded-full transition-colors duration-300 ${getVisibilityState() ? 'bg-emerald-500' : 'bg-zinc-300 dark:bg-zinc-700'}`}></div>
+            <div className={`absolute left-1 top-1 bg-white w-5 h-5 rounded-full transition-transform duration-300 ${getVisibilityState() ? 'transform translate-x-5' : ''}`}></div>
+          </div>
+        </label>
+      </div>
 
-      {/* Tab Contents */}
+{/* Tab Contents */}
       {activeTab === 'hero' && (
         <HeroCustomization
           heroData={heroData}
@@ -1534,16 +1457,6 @@ const HomeCustomization = () => {
         <CtaCustomization
           ctaData={ctaData}
           onChange={handleCtaInputChange}
-        />
-      )}
-
-      {activeTab === 'footer' && (
-        <FooterCustomization
-          footerData={footerData}
-          onChange={handleFooterInputChange}
-          onLinkChange={handleFooterLinkChange}
-          onAddLink={handleFooterAddLink}
-          onDeleteLink={handleFooterDeleteLink}
         />
       )}
 

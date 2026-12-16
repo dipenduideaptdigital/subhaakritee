@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import WhatsAppChatbot from './WhatsAppChatbot';
 import apiClient from '../../api/client';
 
-const WhatsAppButton = () => {
+const WhatsAppButton = ({ aboveBackToTop = false }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [showPulse, setShowPulse] = useState(false);
   const [showWelcomeBubble, setShowWelcomeBubble] = useState(false);
@@ -109,7 +109,11 @@ const WhatsAppButton = () => {
   if (!isActive) return null;
 
   return (
-    <div className="fixed bottom-6 right-6 z-[9999] flex flex-col items-end">
+    <div
+      className={`fixed bottom-[var(--whatsapp-bottom)] right-6 z-[9999] flex flex-col items-end ${
+        aboveBackToTop ? '[--whatsapp-bottom:7rem]' : '[--whatsapp-bottom:1.5rem]'
+      }`}
+    >
       {/* Interactive Chatbot Dialog */}
       <WhatsAppChatbot isOpen={isOpen} onClose={handleClose} configuredPhoneNumber={phoneNumber} configuredDefaultMessage={defaultMessage} />
 
