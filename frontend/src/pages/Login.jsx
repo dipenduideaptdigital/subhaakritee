@@ -34,7 +34,7 @@ const Login = () => {
   });
 
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [redirectPath, setRedirectPath] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [customLogo, setCustomLogo] = useState(logo);
@@ -48,6 +48,13 @@ const Login = () => {
       .catch(err => console.error('Failed to load custom logo', err));
   }, []);
 
+  useEffect(() => {
+    if (!redirectPath) return;
+
+    const timeout = setTimeout(() => navigate(redirectPath, { replace: true }), 1500);
+    return () => clearTimeout(timeout);
+  }, [navigate, redirectPath]);
+
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -55,8 +62,9 @@ const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loading || redirectPath) return;
+
     setError('');
-    setSuccess('');
     setLoading(true);
 
     if (!executeRecaptcha) {
@@ -65,7 +73,7 @@ const Login = () => {
       return;
     }
 
-     try {
+    try {
       const recaptchaToken = await executeRecaptcha('login');
 
       const endpoint = isAdminMode ? '/auth/admin-login' : '/auth/login';
@@ -77,25 +85,12 @@ const Login = () => {
       const res = await apiClient.post(endpoint, payload);
       const { data } = res;
 
-      setSuccess('Login successful! Redirecting...');
-      
-      // const tokenPayload = JSON.parse(atob(data.data.accessToken.split('.')[1]));
-      // const userPermissions = tokenPayload.permissions || [];
       const loggedInUser = data.data.user;
       const roleSlug = loggedInUser?.systemRole?.slug?.toUpperCase();
       const isAdmin = roleSlug === 'SUPER_ADMIN' || roleSlug === 'ADMIN';
 
-      // loginContext(loggedInUser, data.data.accessToken);
       dispatch(setCredentials({ user: loggedInUser, token: data.data.accessToken }));
-
-      setTimeout(() => {
-        if (isAdmin) {
-          navigate('/admin', { replace: true }); 
-        } else {
-          navigate('/', { replace: true });
-        }
-      }, 1500);
-
+      setRedirectPath(isAdmin ? '/admin' : '/');
     } catch (err) {
       const errorMessage = err.response?.data?.message || err.message || 'Unable to connect to the server.';
       setError(errorMessage);
@@ -106,10 +101,11 @@ const Login = () => {
 
   const activeColor = '#3B82F6';
   const shadowColor = 'rgba(59,130,246,0.25)';
+  const isSubmitting = loading || Boolean(redirectPath);
 
   return (
     <div 
-      className="min-h-screen w-full flex items-center justify-center relative overflow-hidden font-sans bg-zinc-950 px-4 py-8"
+      className="min-h-dvh w-full flex items-center justify-center relative overflow-hidden font-sans bg-zinc-950 px-4 py-4 sm:py-6"
       style={{
         backgroundImage: `linear-gradient(to bottom, rgba(9, 9, 11, 0.75), rgba(9, 9, 11, 0.9)), url(${heroback})`,
         backgroundSize: 'cover',
@@ -127,14 +123,14 @@ const Login = () => {
       />
 
       <div 
-        className="relative w-full max-w-md backdrop-blur-2xl bg-zinc-950/45 border rounded-[2rem] p-8 text-white transition-all duration-500 shadow-2xl flex flex-col items-center"
+        className="relative w-full max-w-md backdrop-blur-2xl bg-zinc-950/45 border rounded-[2rem] p-5 sm:px-8 sm:py-6 text-white transition-all duration-500 shadow-2xl flex flex-col items-center"
         style={{
           borderColor: 'rgba(255, 255, 255, 0.08)',
           boxShadow: `0 0 50px ${shadowColor}, inset 0 0 20px rgba(255, 255, 255, 0.02)`,
         }}
       >
         {/* Logo Section */}
-        <div className="flex flex-col items-center mb-8 cursor-pointer select-none">
+        <div className="flex flex-col items-center mb-4 cursor-pointer select-none">
           <Link to="/" className="flex items-center justify-center hover:opacity-90 transition-opacity">
             <img 
               src={customLogo} 
@@ -147,23 +143,31 @@ const Login = () => {
           </div>
         </div>
 
-        <h2 className="text-2xl font-bold tracking-wide text-zinc-100 mb-6 text-center">
+        <h2 className="text-2xl font-bold tracking-wide text-zinc-100 mb-3 text-center">
           {isAdminMode ? 'Admin Portal Sign In' : 'Welcome Back'}
         </h2>
 
-        {error && (
-          <div className="w-full flex items-start gap-3 bg-red-950/45 border border-red-500/30 text-red-200 text-sm p-4 rounded-2xl mb-6 animate-shake animate-duration-300">
-            <AlertCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
-            <span>{error}</span>
+        <div className="mb-3 min-h-16 w-full">
+          {error && (
+            <div role="alert" className="flex min-h-16 items-center gap-3 rounded-2xl border border-red-500/30 bg-red-950/45 px-3 py-2 text-sm text-red-200 sm:px-4 animate-shake animate-duration-300">
+              <AlertCircle className="w-5 h-5 text-red-400 shrink-0" aria-hidden="true" />
+              <span>{error}</span>
+            </div>
+          )}
+          <div
+            role="status"
+            className={redirectPath
+              ? 'flex min-h-16 items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-950/45 px-3 py-2 text-sm text-emerald-200 sm:px-4'
+              : 'sr-only'}
+          >
+            {redirectPath && (
+              <>
+                <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0" aria-hidden="true" />
+                <span>Login successful! Redirecting...</span>
+              </>
+            )}
           </div>
-        )}
-
-        {success && (
-          <div className="w-full flex items-start gap-3 bg-emerald-950/45 border border-emerald-500/30 text-emerald-200 text-sm p-4 rounded-2xl mb-6">
-            <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
-            <span>{success}</span>
-          </div>
-        )}
+        </div>
 
         <form onSubmit={handleSubmit} className="w-full space-y-5">
           <div className="space-y-2">
@@ -237,7 +241,8 @@ const Login = () => {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={isSubmitting}
+            aria-label="Sign In"
             className="w-full py-4 px-6 rounded-2xl font-semibold text-sm tracking-wide transition-all duration-300 flex items-center justify-center gap-2 group active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none cursor-pointer mt-6"
             style={{
               backgroundColor: activeColor,
@@ -245,7 +250,7 @@ const Login = () => {
               boxShadow: `0 4px 20px ${shadowColor}`,
             }}
           >
-            {loading ? (
+            {isSubmitting ? (
               <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
             ) : (
               <>
@@ -255,15 +260,14 @@ const Login = () => {
             )}
           </button>
         </form>
-
-        <div className="mt-6 text-sm text-zinc-400">
+        <div className="mt-5 text-sm text-zinc-400">
           New to subAAkritee?{' '}
           <Link to="/register" className="text-blue-500 hover:text-blue-400 font-medium transition-colors">
             Sign Up
           </Link>
         </div>
 
-        <div className="mt-8 pt-6 border-t border-white/10 w-full text-center space-y-3">
+        <div className="mt-5 pt-4 border-t border-white/10 w-full text-center space-y-3">
           <p className="text-[10px] text-zinc-500 leading-relaxed max-w-[280px] mx-auto">
             This site is protected by reCAPTCHA and the Google{' '}
             <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer" className="text-blue-500 hover:text-blue-400 hover:underline transition-colors">Privacy Policy</a> and{' '}

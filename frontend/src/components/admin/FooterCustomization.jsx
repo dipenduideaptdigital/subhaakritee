@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Settings, Plus, Trash2, Mail, Phone, MapPin, ArrowLeftRight, GripVertical } from 'lucide-react';
+import { footerLegalLinkFields } from '../../config/footerLegalLinks';
 
 const defaultColumns = [
   { linksKey: 'links2', titleKey: 'linksTitle2' },
@@ -389,6 +390,43 @@ const FooterCustomization = ({
               </div>
             );
           })}
+        </div>
+      </section>
+
+      <section aria-labelledby="footer-legal-links" className="space-y-4">
+        <h2 id="footer-legal-links" className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Legal Links</h2>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Paste each published Page Builder URL or path. Leave the link empty to hide it from the footer.
+        </p>
+        <div className="grid gap-6 xl:grid-cols-2">
+          {footerLegalLinkFields.map(({ nameField, urlField, defaultName, previousUrl }) => (
+            <fieldset key={nameField} className="min-w-0 space-y-4 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+              <legend className="px-2 font-semibold text-zinc-900 dark:text-zinc-100">{defaultName}</legend>
+              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                Name
+                <input
+                  type="text"
+                  name={nameField}
+                  value={footerData[nameField] ?? defaultName}
+                  onChange={onChange}
+                  maxLength={100}
+                  className={linkInputClass}
+                />
+              </label>
+              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                Link
+                <input
+                  type="text"
+                  name={urlField}
+                  value={footerData[urlField] ?? ''}
+                  onChange={onChange}
+                  placeholder={previousUrl}
+                  maxLength={2048}
+                  className={linkInputClass}
+                />
+              </label>
+            </fieldset>
+          ))}
         </div>
       </section>
     </div>

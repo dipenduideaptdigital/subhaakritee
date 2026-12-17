@@ -255,6 +255,14 @@ export const whatsappSettingsSchema = z.object({
 
 
 // Footer Section
+const footerLegalUrl = z.string().trim().max(2048).pipe(
+  z.union([
+    z.literal(""),
+    z.string().regex(/^\/(?!\/)[^\s\\]*$/),
+    z.url({ protocol: /^https?$/ }).refine(url => /^https?:\/\//i.test(url)),
+  ], { error: "Enter a published page path such as /privacy-policy or a full HTTP(S) URL." })
+);
+
 export const footerSchema = z.object({
   content: z.object({
     description: z.string().max(1000).optional(),
@@ -271,6 +279,10 @@ export const footerSchema = z.object({
     developerCreditUrl: z.string().trim().max(255)
       .pipe(z.union([z.literal(""), z.url({ protocol: /^https?$/ })]))
       .optional(),
+    privacyPolicyName: z.string().trim().max(100).optional(),
+    privacyPolicyUrl: footerLegalUrl.optional(),
+    termsAndConditionsName: z.string().trim().max(100).optional(),
+    termsAndConditionsUrl: footerLegalUrl.optional(),
     reverseLinkColumns: z.boolean().optional(),
     linksTitle1: z.string().max(100).optional(),
     linksTitle2: z.string().max(100).optional(),

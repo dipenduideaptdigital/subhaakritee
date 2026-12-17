@@ -3,6 +3,7 @@ import { FaInstagram, FaTwitter, FaFacebookF, FaLinkedinIn } from 'react-icons/f
 import { Link } from 'react-router-dom';
 import logo from '../../assets/logos/logo2.svg';
 import apiClient from '../../api/client';
+import { footerLegalLinkFields } from '../../config/footerLegalLinks';
 
 const defaultCompanyLinks = [
   { label: "About Us", url: "/about" },
@@ -18,7 +19,6 @@ const defaultSupportLinks = [
   { label: "Partners", url: "/partners" },
   { label: "Partners Program", url: "/partners-program" },
   { label: "Affiliate Program", url: "/affiliate-program" },
-  { label: "Terms & Conditions", url: "/terms" },
   { label: "Support Center", url: "/support" }
 ];
 
@@ -55,6 +55,15 @@ const Footer = () => {
 
   const links1 = footerData?.links1 || defaultSupportLinks;
   const links2 = footerData?.links2 || defaultCompanyLinks;
+  const legalLinks = footerLegalLinkFields.map(({ nameField, urlField, defaultName }) => ({
+    key: nameField,
+    label: footerData?.[nameField] ?? defaultName,
+    url: footerData?.[urlField],
+  })).filter(({ label, url }) => label && url);
+  const legalUrls = new Set([
+    ...footerLegalLinkFields.map(({ previousUrl }) => previousUrl),
+    ...legalLinks.map(({ url }) => url),
+  ]);
 
   const linkColumns = [
     { key: 'company', title: linksTitle2, links: links2 },
@@ -127,7 +136,7 @@ const Footer = () => {
             <div key={key} className={`col-span-1 flex flex-col items-start text-left ${index === 0 ? 'lg:pl-4 ml-15' : 'ml-14'}`}>
               <h4 className="text-xs sm:text-sm font-semibold tracking-wider text-gray-200 uppercase mb-3 sm:mb-4">{title}</h4>
               <ul className="space-y-2.5 sm:space-y-3 text-gray-400 font-light text-xs sm:text-sm flex flex-col items-start">
-                {links.map(renderLink)}
+                {links.filter(link => !legalUrls.has(link.url)).map(renderLink)}
               </ul>
             </div>
           ))}
@@ -171,8 +180,17 @@ const Footer = () => {
         </div>
 
         {/* Bottom Section: Copyright */}
-        <div className="flex flex-col sm:flex-row justify-between items-center pt-6 sm:pt-8 border-t border-zinc-800/50 text-[11px] sm:text-xs text-gray-500 font-light gap-3 sm:gap-0 text-center sm:text-left">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap justify-between items-center pt-6 sm:pt-8 border-t border-zinc-800/50 text-[11px] sm:text-xs text-gray-500 font-light gap-x-6 gap-y-3 text-center sm:text-left">
           <p>&copy; {new Date().getFullYear()} {copyrightText}</p>
+          {legalLinks.length > 0 && (
+            <nav aria-label="Legal" className="flex flex-wrap justify-center gap-x-4 gap-y-2">
+              {legalLinks.map(({ key, label, url }) => (
+                <Link key={key} to={url} onClick={handleLinkClick} className="text-gray-300 hover:text-[#ffc300] transition-colors">
+                  {label}
+                </Link>
+              ))}
+            </nav>
+          )}
           <p className="flex items-center gap-1">
             Designed &amp; Developed By{' '}
             {developerCreditUrl ? (

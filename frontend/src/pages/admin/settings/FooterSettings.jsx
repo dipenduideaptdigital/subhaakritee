@@ -26,7 +26,6 @@ const defaultFooterData = {
     { label: "Partners", url: "/partners" },
     { label: "Partners Program", url: "/partners-program" },
     { label: "Affiliate Program", url: "/affiliate-program" },
-    { label: "Terms & Conditions", url: "/terms" },
     { label: "Support Center", url: "/support" }
   ],
   links2: [
