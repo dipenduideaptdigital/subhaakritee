@@ -115,6 +115,8 @@ export const puckConfig = {
           ) 
         },
         watermarkText: { type: "text" },
+        startProjectText: { type: "text", label: "Start Project Text" },
+        startProjectLink: { type: "text", label: "Start Project Link", placeholder: "/contact (default)" },
         backgroundImage: { type: "custom", render: ({ value, name, onChange }) => <ImageField value={value} onChange={onChange} /> }
       },
       defaultProps: { 
@@ -122,6 +124,8 @@ export const puckConfig = {
         badgeText: 'FAST AND RELIABLE', 
         description: 'Transform your vision into reality with our innovative designs, creating modern spaces that blend functionality, aesthetics, and sustainability.', 
         watermarkText: 'Interior', 
+        startProjectText: 'Start Project',
+        startProjectLink: '/contact',
         backgroundImage: '' 
       },
       render: (props) => <HeroSectionTwo data={props} />

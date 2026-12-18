@@ -1,4 +1,5 @@
 import { z } from "zod";
+import xss from "xss";
 
 const singleHeroSlideSchema = z.object({
   titleLine1: z.string().max(100).optional(),
@@ -179,6 +180,46 @@ export const testimonialsSchema = z.object({
   }),
 });
 
+const happySpacesVideoUrl = z.string().trim().max(2048).pipe(z.union([
+  z.literal(""),
+  z.url({ protocol: /^https?$/, hostname: /^(?:(?:www|m)\.)?youtube\.com$|^youtu\.be$/ }),
+], { error: "Enter a YouTube video URL." })).transform((value, context) => {
+  if (!value) return "";
+
+  const url = new URL(value);
+  const [, route, pathId] = url.pathname.split("/");
+  let videoId;
+  if (url.hostname === "youtu.be") {
+    videoId = route;
+  } else if (route === "watch") {
+    videoId = url.searchParams.get("v");
+  } else if (["embed", "shorts", "live"].includes(route)) {
+    videoId = pathId;
+  }
+
+  if (!/^[\w-]+$/.test(videoId ?? "")) {
+    context.addIssue({ code: "custom", message: "Enter a link to a specific YouTube video." });
+    return z.NEVER;
+  }
+
+  return `https://www.youtube.com/embed/${videoId}`;
+});
+
+export const homepageHappySpacesSchema = z.object({
+  content: z.object({
+    isVisible: z.boolean().optional(),
+    badgeText: z.string().max(100).optional(),
+    titleLine1: z.string().max(150).optional(),
+    titleLine2: z.string().max(150).optional(),
+    items: z.array(z.object({
+      title: z.string().max(150).optional(),
+      description: z.string().max(3000).transform(value => xss(value)).optional(),
+      image: z.string().optional(),
+      videoUrl: happySpacesVideoUrl.optional(),
+    })).optional(),
+  }),
+});
+
 // Video Banner Section
 export const videoBannerSchema = z.object({
   content: z.object({
@@ -253,6 +294,36 @@ export const whatsappSettingsSchema = z.object({
   })
 });
 
+
+const headerLabel = z.string().trim().min(1, "Enter a label.").max(50);
+
+const mainHeaderMenuIds = ["home", "about", "services", "projects", "blog", "contact"];
+const mainHeaderMenu = z.array(z.object({
+  id: z.enum(mainHeaderMenuIds),
+  label: headerLabel,
+})).length(mainHeaderMenuIds.length).refine(
+  items => new Set(items.map(item => item.id)).size === mainHeaderMenuIds.length,
+  { error: "Include each menu item exactly once." }
+);
+
+export const headerSettingsSchema = z.object({
+  content: z.object({
+    logoImage: z.string().trim().max(2048).pipe(z.union([
+      z.literal(""),
+      z.string().regex(/^\/(?!\/)[^\s\\]+$/),
+      z.url({ protocol: /^https?$/ }).refine(url => /^https?:\/\//i.test(url)),
+    ])).optional(),
+    logoAlt: z.string().trim().min(1, "Enter logo alt text.").max(100).optional(),
+    phoneLabel: headerLabel.optional(),
+    phoneNumber: z.string().trim().max(32)
+      .refine(value => !value || (/^\+?[\d ().-]+$/.test(value) && /^\d{3,15}$/.test(value.replace(/\D/g, ""))), {
+        error: "Enter a valid phone number.",
+      }).optional(),
+    mobileMenuLabel: headerLabel.optional(),
+    mainCtaLabel: headerLabel.optional(),
+    mainMenu: mainHeaderMenu.optional(),
+  }),
+});
 
 // Footer Section
 const footerLegalUrl = z.string().trim().max(2048).pipe(

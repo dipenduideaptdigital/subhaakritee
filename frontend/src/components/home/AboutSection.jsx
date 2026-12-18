@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import about_img from "../../assets/homepage/about_img.png";
 import tick from "../../assets/logos/tick2.png";
 import apiClient from '../../api/client';
+import { isContactCtaLabel } from '../../utils/contactCta';
 
 const AboutSection = ({ data: externalData }) => {
   const [content, setContent] = useState(externalData || null);
@@ -124,7 +125,7 @@ const AboutSection = ({ data: externalData }) => {
             <button
               onClick={() => {
                 setIsArrowClicked(true);
-                setTimeout(() => navigate('/about'), 300);
+                setTimeout(() => navigate(isContactCtaLabel(buttonText) ? '/contact' : '/about'), 300);
               }}
               className="group inline-flex items-center space-x-6 rounded-full border border-gray-500 hover:border-white transition-all pl-6 pr-2 py-2"
             >

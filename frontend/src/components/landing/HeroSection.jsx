@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import landing from '../../assets/homepage/landing.jpg';
 
 const getAssetUrl = (path) => {
@@ -32,9 +33,9 @@ const HeroSection = ({ data }) => {
           <p className="text-base md:text-lg text-gray-200 mb-10 max-w-lg font-light leading-relaxed">
             {data?.description || "Simply dummy text of the printing and typesetting. Lorem Ipsum has been the industry's standard,"}
           </p>
-          <button className="bg-[#f97316] hover:bg-orange-600 text-white px-8 py-3.5 rounded-md text-sm font-bold tracking-wide transition-all shadow-lg hover:shadow-orange-500/30 uppercase">
+          <Link to="/contact" className="inline-block bg-[#f97316] hover:bg-orange-600 text-white px-8 py-3.5 rounded-md text-sm font-bold tracking-wide transition-all shadow-lg hover:shadow-orange-500/30 uppercase">
             {data?.buttonText || 'Book A Free Consultation'}
-          </button>
+          </Link>
         </div>
       </div>
     </div>

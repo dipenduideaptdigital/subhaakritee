@@ -31,13 +31,13 @@ const LandingReference2 = () => {
       <ProcessSectionTwo />
       <ProjectSliderTwo />
         <TrustedPartners />
-      <StatsSectionTwo onCtaClick={handleCtaClick} />
+      <StatsSectionTwo />
       <HappySpaces />
       <HappyCustomers />
       <TestimonialsTwo />
       
       
-      <CtaSectionTwo onCtaClick={handleCtaClick} />
+      <CtaSectionTwo />
     </div>
   );
 };

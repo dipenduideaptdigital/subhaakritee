@@ -12,6 +12,16 @@
   --color-secondary: #f97316;
 }
 
+@layer base {
+  :where(button, input:is([type="button"], [type="submit"], [type="reset"]), [role="button"]) {
+    cursor: pointer;
+  }
+}
+
+:where(button, input:is([type="button"], [type="submit"], [type="reset"]), [role="button"]):is(:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+}
+
 body {
   margin: 0;
   font-family: 'Outfit', sans-serif;

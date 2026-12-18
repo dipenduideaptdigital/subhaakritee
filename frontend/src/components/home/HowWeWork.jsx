@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import apiClient from '../../api/client';
+import { isContactCtaLabel } from '../../utils/contactCta';
 
 import hww1 from '../../assets/homepage/hww1.png';
 import hww2 from '../../assets/homepage/hww2.png';
@@ -120,7 +121,7 @@ const HowWeWork = ({ data: externalData }) => {
   const description = content?.description || "<p>Our process is alive – adapting, refining, and growing with your vision. Always. Like artists with a blank canvas, we transform rooms into living works of art.</p>";
   const bottomText = content?.bottomText || "We've Been Working Hard To Impress You.";
   const bottomLinkText = content?.bottomLinkText || "Start Your's Today";
-  const bottomLinkUrl = content?.bottomLinkUrl || "#";
+  const bottomLinkUrl = isContactCtaLabel(bottomLinkText) ? '/contact' : (content?.bottomLinkUrl || '#');
 
   const renderTitle = (titleText) => {
     if (!titleText) return null;

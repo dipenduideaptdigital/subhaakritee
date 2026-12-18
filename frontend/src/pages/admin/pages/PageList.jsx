@@ -148,7 +148,8 @@ const PageList = () => {
     'projects', 'project', 'our-projects',
     'contact', 'contact-us', 
     'blog', 'blogs',
-    'home', 'homepage'
+    'home', 'homepage',
+    'privacy', 'privacy-policy', 'terms', 'terms-and-conditions'
   ];
 
   const relevantPages = pages.filter(page => {

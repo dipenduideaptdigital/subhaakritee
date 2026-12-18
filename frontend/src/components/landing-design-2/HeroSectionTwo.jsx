@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowDown } from 'lucide-react';
 import defaultBg from '../../assets/homepage/landing_page.png';
 import { renderTitle } from '../../utils/titleRenderer';
+import { isContactCtaLabel } from '../../utils/contactCta';
 
 const getAssetUrl = (path) => {
   if (!path) return '';
@@ -12,8 +13,32 @@ const getAssetUrl = (path) => {
   return `${baseUrl}${path}`;
 };
 
+const getStartProjectHref = (value) => {
+  if (typeof value !== 'string') return '';
+
+  const href = value.trim();
+  if (!href || /[\u0000-\u0020\\]/.test(href)) return '';
+  if (href.startsWith('#') || /^\/(?!\/)/.test(href)) return href;
+  if (!/^https?:\/\//i.test(href)) return '';
+
+  try {
+    return new URL(href).href;
+  } catch {
+    return '';
+  }
+};
+
 const HeroSectionTwo = ({ data, onScrollDown }) => {
   const bgImage = data?.backgroundImage ? getAssetUrl(data.backgroundImage) : defaultBg;
+  const buttonText = (typeof data?.startProjectText === 'string' && data.startProjectText.trim()) || 'Start Project';
+  const savedHref = getStartProjectHref(data?.startProjectLink);
+  const buttonHref = isContactCtaLabel(buttonText) ? '/contact' : (savedHref || '/contact');
+  const buttonClass = 'group flex h-32 w-32 flex-col items-center justify-center rounded-full border border-white/20 bg-white/10 px-3 text-white shadow-xl backdrop-blur-md transition-all duration-300 hover:scale-105 hover:border-[#ffc300]/50 hover:bg-[#ffc300]/20 active:scale-95 md:h-36 md:w-36 lg:h-[150px] lg:w-[150px]';
+  const buttonLabel = (
+    <span className="max-w-full whitespace-pre-line text-center font-['Outfit'] text-[24px] font-semibold leading-[30px] tracking-normal text-white transition-colors duration-300 [overflow-wrap:anywhere] group-hover:text-[#ffc300] md:text-[30px] md:leading-[34px] lg:text-[27px] lg:leading-[39px]">
+      {buttonText === 'Start Project' ? 'Start\nProject' : buttonText}
+    </span>
+  );
 
   return (
     <div 
@@ -58,14 +83,7 @@ const HeroSectionTwo = ({ data, onScrollDown }) => {
           
           {/* Start Project Circle Button */}
           <div className="relative z-20">
-            <div 
-              className="group w-32 h-32 md:w-36 md:h-36 lg:w-[150px] lg:h-[150px] rounded-full border border-white/20 bg-white/10 backdrop-blur-md flex flex-col items-center justify-center text-white cursor-pointer hover:bg-[#ffc300]/20 hover:border-[#ffc300]/50 hover:scale-105 active:scale-95 transition-all duration-300 shadow-xl"
-              onClick={onScrollDown}
-            >
-              <div className="font-['Outfit'] text-[24px] md:text-[30px] lg:text-[27px] font-semibold leading-[30px] md:leading-[34px] lg:leading-[39px] text-white group-hover:text-[#ffc300] text-center tracking-normal select-none transition-colors duration-300">
-                Start<br />Project
-              </div>
-            </div>
+            <a className={buttonClass} href={buttonHref}>{buttonLabel}</a>
           </div>
 
               {/* Watermark placeholder */}
