@@ -145,7 +145,7 @@ const ProjectList = () => {
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-            ]{filteredProjects.length === 0 ? (
+            {filteredProjects.length === 0 ? (
               <tr>
                 <td colSpan="4" className="px-6 py-10 text-center text-zinc-500 dark:text-zinc-400 text-sm">
                   {activeTab !== 'ALL' ? `No ${activeTab.toLowerCase()} projects found.` : 'No projects found.'}
