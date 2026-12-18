@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { User, MessageSquare, FolderOpen, X, Edit2, ChevronDown, ChevronUp } from 'lucide-react';
+import { User, MessageSquare, FolderOpen, X, Edit2, ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react';
 import MediaPickerModal from './MediaPickerModal';
 import { resolveAssetUrl } from '../../utils/assetResolver';
 import TipTapEditor from './TipTapEditor';
@@ -60,44 +60,19 @@ const TestimonialsCustomization = ({
   
   const [mediaModal, setMediaModal] = useState({ isOpen: false, targetField: null, index: null });
 
-  const defaultItems = [
-    {
-      ratingValue: testimonialsData.ratingValue || "4.80",
-      reviewCount: testimonialsData.reviewCount || "2,688 Reviews",
-      conceptText: testimonialsData.conceptText || "From Concept To Reality, The Team Turned My Vision Into A Stunning, Livable Space. I Couldn't Be Happier With This!",
-      mainQuote: testimonialsData.mainQuote || "I absolutely love my new modern living room! The clean lines, neutral tones, and minimalist interior create such a calming & stylish atmosphere. Highly recommend their modern interior design services!",
-      authorName: testimonialsData.authorName || "Morgan Dufresne",
-      authorRole: testimonialsData.authorRole || "Homeowner",
-      image: testimonialsData.image || "",
-      authorImage: testimonialsData.authorImage || ""
-    },
-    {
-      ratingValue: "4.90",
-      reviewCount: "1,420 Reviews",
-      conceptText: "Design. Build. Deliver. Everything our office needed—handled end to end.",
-      mainQuote: "It is a pleasure to work with subhAAkritee. Together we created our office interior decoration. The interior designing, planning and decoration is just GREAT! All members are cooperative.",
-      authorName: "Tanmoy",
-      authorRole: "Company owner",
-      image: "",
-      authorImage: ""
-    },
-    {
-      ratingValue: "4.95",
-      reviewCount: "850 Reviews",
-      conceptText: "From dream homes to dynamic business spaces, they create architecture that reflects your vision.",
-      mainQuote: "They delivered outstanding architectural planning. The space layout and structural designs are perfect. Exceeded our expectations at every level of the project.",
-      authorName: "Rajesh Kumar",
-      authorRole: "Property Developer",
-      image: "",
-      authorImage: ""
-    }
-  ];
+  const items = testimonialsData.items;
+  const currentItem = items[activeTab];
 
-  const items = (testimonialsData.items && testimonialsData.items.length >= 3)
-    ? testimonialsData.items
-    : defaultItems;
+  const handleAddTestimonial = () => {
+    onChange({ target: { name: 'items', value: [...items, {}] } });
+    setActiveTab(items.length);
+  };
 
-  const currentItem = items[activeTab] || defaultItems[activeTab];
+  const handleRemoveTestimonial = () => {
+    const remaining = items.filter((_, index) => index !== activeTab);
+    onChange({ target: { name: 'items', value: remaining } });
+    setActiveTab(Math.max(0, Math.min(activeTab, remaining.length - 1)));
+  };
 
   const handleFieldChange = (e) => {
     const { name, value } = e.target;
@@ -146,10 +121,10 @@ const TestimonialsCustomization = ({
 
   const getDisplayImage = (type) => {
     if (type === 'main') {
-      return currentItem.image || (Array.isArray(previewMain) ? previewMain[activeTab] : previewMain) || '';
+      return currentItem.image ?? (Array.isArray(previewMain) ? previewMain[activeTab] : previewMain) ?? '';
     }
     if (type === 'author') {
-      return currentItem.authorImage || (Array.isArray(previewAuthor) ? previewAuthor[activeTab] : previewAuthor) || '';
+      return currentItem.authorImage ?? (Array.isArray(previewAuthor) ? previewAuthor[activeTab] : previewAuthor) ?? '';
     }
     return '';
   };
@@ -193,20 +168,32 @@ const TestimonialsCustomization = ({
           </div>
         </div>
 
-        {/* Horizontal Tabs to select Testimonial 1, 2, or 3 */}
+        {/* Testimonial tabs */}
         <div className="pt-6 border-t border-zinc-100 dark:border-zinc-800 transition-colors duration-300">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
               <h3 className="text-sm font-bold tracking-widest text-zinc-400 dark:text-zinc-500 uppercase transition-colors">Testimonials Slider Items</h3>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 transition-colors">Select a testimonial tab below to customize its quote, author details, review score, and images.</p>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 transition-colors">Select a testimonial to edit it. Click Save to apply removals.</p>
             </div>
+            {currentItem && (
+              <button
+                type="button"
+                onClick={handleRemoveTestimonial}
+                aria-label={`Remove Testimonial ${activeTab + 1}`}
+                className="flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-950/40"
+              >
+                <Trash2 className="w-4 h-4" aria-hidden="true" />
+                Remove Testimonial
+              </button>
+            )}
           </div>
 
-          <div className="flex items-center gap-3 p-1.5 bg-zinc-100 dark:bg-zinc-800/80 rounded-2xl w-fit mb-8 transition-colors duration-300 overflow-x-auto">
-            {['Testimonial 1', 'Testimonial 2', 'Testimonial 3'].map((tabLabel, idx) => (
+          <div className="flex flex-wrap items-center gap-2 p-1.5 bg-zinc-100 dark:bg-zinc-800/80 rounded-2xl w-fit mb-8 transition-colors duration-300">
+            {items.map((_, idx) => (
               <button
                 key={idx}
                 type="button"
+                aria-pressed={activeTab === idx}
                 onClick={() => setActiveTab(idx)}
                 className={`flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm transition-all duration-300 cursor-pointer whitespace-nowrap ${
                   activeTab === idx
@@ -215,13 +202,21 @@ const TestimonialsCustomization = ({
                 }`}
               >
                 <MessageSquare className="w-4 h-4" />
-                {tabLabel}
+                Testimonial {idx + 1}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={handleAddTestimonial}
+              className="flex items-center gap-2 rounded-xl border border-dashed border-blue-400 px-4 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-900/20"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              Add Testimonial
+            </button>
           </div>
 
           {/* Active Testimonial Item Form */}
-          <div className="bg-zinc-50/60 dark:bg-zinc-800/30 border border-zinc-200/80 dark:border-zinc-700/50 rounded-2xl p-6 md:p-8 space-y-8 transition-colors duration-300">
+          {currentItem ? <div className="bg-zinc-50/60 dark:bg-zinc-800/30 border border-zinc-200/80 dark:border-zinc-700/50 rounded-2xl p-6 md:p-8 space-y-8 transition-colors duration-300">
             
             {/* Media Uploads from Library */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -355,6 +350,7 @@ const TestimonialsCustomization = ({
 
               <div>
                 <CollapsibleTiptap
+                  key={activeTab}
                   label={`Main Quote Content (Testimonial ${activeTab + 1})`}
                   value={currentItem.mainQuote || ''}
                   onChange={(htmlVal) => handleTiptapFieldChange('mainQuote', htmlVal)}
@@ -362,7 +358,9 @@ const TestimonialsCustomization = ({
               </div>
             </div>
 
-          </div>
+          </div> : (
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">Use Add Testimonial to create an entry.</p>
+          )}
         </div>
 
         {/* Client Brands/Logos settings */}

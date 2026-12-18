@@ -45,6 +45,7 @@ const BlogEditor = lazy(() => import('./pages/admin/blogs/BlogEditor'));
 const TaxonomyManager = lazy(() => import('./pages/admin/blogs/TaxonomyManager'));
 const GeneralSettings = lazy(() => import('./pages/admin/settings/GeneralSettings'));
 const CmsSettings = lazy(() => import('./pages/admin/settings/CmsSettings'));
+const HeaderSettings = lazy(() => import('./pages/admin/settings/HeaderSettings'));
 const FooterSettings = lazy(() => import('./pages/admin/settings/FooterSettings'));
 const WhatsAppSettings = lazy(() => import('./pages/admin/settings/WhatsAppSettings'));
 const SystemStateSettings = lazy(() => import('./pages/admin/settings/SystemStateSettings'));
@@ -138,6 +139,7 @@ function App() {
                 <Route path="roles/create" element={<RoleEditor />} />
                 <Route path="roles/edit/:id" element={<RoleEditor />} />
                 <Route path="cms" element={<CmsSettings />} />
+                <Route path="header" element={<HeaderSettings />} />
                 <Route path="footer" element={<FooterSettings />} />
                 <Route path="whatsapp" element={<WhatsAppSettings />} />
                 <Route path="system" element={<SystemStateSettings />} />

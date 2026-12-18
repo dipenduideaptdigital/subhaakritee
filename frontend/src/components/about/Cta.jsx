@@ -82,15 +82,16 @@ const Cta = ({ data: externalData }) => {
               {renderTitle(title)}
             </h2>
             
-            <Link to="/contact">
-                <button className="group flex items-center border border-gray-300 rounded-full pl-7 pr-2 py-2 w-max hover:border-[#ffc300] transition-colors duration-300 cursor-pointer font-['Helvetica',sans-serif]">
-                <span className="font-semibold text-[15px] text-[#111827] group-hover:text-[#228BFF] transition-colors tracking-wide mr-6 font-['Helvetica',sans-serif]">
-                  {buttonText}
-                </span>
-                <div className="w-11 h-11 rounded-full bg-[#228BFF] flex items-center justify-center text-white transition-all duration-300 group-hover:bg-[#1b6ecc]">
-                  <ArrowUpRight className="w-5 h-5 transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" strokeWidth={2.5} />
-                </div>
-              </button>
+            <Link
+              to="/contact"
+              className="group flex items-center border border-gray-300 rounded-full pl-7 pr-2 py-2 w-max hover:border-[#ffc300] transition-colors duration-300 cursor-pointer font-['Helvetica',sans-serif]"
+            >
+              <span className="font-semibold text-[15px] text-[#111827] group-hover:text-[#228BFF] transition-colors tracking-wide mr-6 font-['Helvetica',sans-serif]">
+                {buttonText}
+              </span>
+              <div className="w-11 h-11 rounded-full bg-[#228BFF] flex items-center justify-center text-white transition-all duration-300 group-hover:bg-[#1b6ecc]">
+                <ArrowUpRight className="w-5 h-5 transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" strokeWidth={2.5} />
+              </div>
             </Link>
 
           </div>

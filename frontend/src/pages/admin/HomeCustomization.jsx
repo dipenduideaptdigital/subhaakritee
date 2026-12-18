@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Save, Image as ImageIcon, Loader2, CheckCircle, List, User, Settings, FileText, Send, ChevronDown } from 'lucide-react';
+import { Save, Image as ImageIcon, Loader2, CheckCircle, AlertCircle, List, User, Settings, FileText, Send, ChevronDown } from 'lucide-react';
 import HeroCustomization from '../../components/admin/HeroCustomization';
 import ServicesCustomization from '../../components/admin/ServicesCustomization';
 import AboutCustomization from '../../components/admin/AboutCustomization';
@@ -10,6 +10,8 @@ import OurProjectsCustomization from '../../components/admin/OurProjectsCustomiz
 import PanoramasCustomization from '../../components/admin/PanoramasCustomization';
 import TeamCustomization from '../../components/admin/TeamCustomization';
 import TestimonialsCustomization from '../../components/admin/TestimonialsCustomization';
+import DynamicBlockEditor from '../../components/admin/DynamicBlockEditor';
+import { happySpacesDefaults, homepageHappySpacesEndpoint } from '../../config/homepageHappySpaces';
 import VideoBannerCustomization from '../../components/admin/VideoBannerCustomization';
 import BlogSectionCustomization from '../../components/admin/BlogSectionCustomization';
 import GalleryCustomization from '../../components/admin/GalleryCustomization';
@@ -35,6 +37,7 @@ const TABS = [
   { key: 'panoramas', label: 'Panoramas', icon: ImageIcon },
   { key: 'team', label: 'Team', icon: User },
   { key: 'testimonials', label: 'Testimonials', icon: User },
+  { key: 'happy_spaces', label: 'Happy Spaces', icon: ImageIcon },
   { key: 'video_banner', label: 'Video Banner', icon: ImageIcon },
   { key: 'blog_section', label: 'Blog Section', icon: FileText },
   { key: 'gallery', label: 'Gallery', icon: ImageIcon },
@@ -246,6 +249,8 @@ const HomeCustomization = () => {
     ]
   });
 
+  const [happySpacesData, setHappySpacesData] = useState(null);
+
   // 10. Video Banner State
   const [videoBannerData, setVideoBannerData] = useState({
     videoId: 'https://youtu.be/62bIsvRcPv0?si=Rw_dW3mB-EGrxooz',
@@ -333,6 +338,7 @@ const HomeCustomization = () => {
         panoramasRes,
         teamRes,
         testimonialsRes,
+        happySpacesRes,
         videoBannerRes,
         blogSectionRes,
         galleryRes,
@@ -348,6 +354,7 @@ const HomeCustomization = () => {
         apiClient.get('/cms/section/homepage_panoramas'),
         apiClient.get('/cms/section/homepage_team'),
         apiClient.get('/cms/section/homepage_testimonials'),
+        apiClient.get(homepageHappySpacesEndpoint),
         apiClient.get('/cms/section/homepage_video_banner'),
         apiClient.get('/cms/section/homepage_blog_section'),
         apiClient.get('/cms/section/homepage_gallery'),
@@ -475,7 +482,7 @@ const HomeCustomization = () => {
       if (testimonialsRes.status === 'fulfilled' && testimonialsRes.value.data?.data?.content) {
         const content = testimonialsRes.value.data.data.content;
         if (Object.keys(content).length > 0) {
-          const items = (Array.isArray(content.items) && content.items.length >= 3)
+          const items = Array.isArray(content.items)
             ? content.items
             : [
                 {
@@ -511,20 +518,16 @@ const HomeCustomization = () => {
               ];
 
           setTestimonialsData({ ...content, items });
-          setPreviewTestimonialsMain([
-            items[0]?.image ? getAssetUrl(items[0].image) : (content.image ? getAssetUrl(content.image) : ''),
-            items[1]?.image ? getAssetUrl(items[1].image) : '',
-            items[2]?.image ? getAssetUrl(items[2].image) : ''
-          ]);
-          setPreviewTestimonialsAuthor([
-            items[0]?.authorImage ? getAssetUrl(items[0].authorImage) : (content.authorImage ? getAssetUrl(content.authorImage) : ''),
-            items[1]?.authorImage ? getAssetUrl(items[1].authorImage) : '',
-            items[2]?.authorImage ? getAssetUrl(items[2].authorImage) : ''
-          ]);
+          setPreviewTestimonialsMain(items.map((item, index) => getAssetUrl(item.image || (index === 0 ? content.image : ''))));
+          setPreviewTestimonialsAuthor(items.map((item, index) => getAssetUrl(item.authorImage || (index === 0 ? content.authorImage : ''))));
           if (content.logos) {
             setPreviewTestimonialsLogos(content.logos.map(img => img ? getAssetUrl(img) : ''));
           }
         }
+      }
+
+      if (happySpacesRes.status === 'fulfilled' && happySpacesRes.value.data?.success) {
+        setHappySpacesData({ ...happySpacesDefaults, ...happySpacesRes.value.data.data.content });
       }
 
       // 10. Video Banner
@@ -703,45 +706,25 @@ const HomeCustomization = () => {
   // Testimonials
   const handleTestimonialsInputChange = (e) => {
     const { name, value } = e.target;
-    setTestimonialsData(prev => ({ ...prev, [name]: value }));
+    if (name !== 'items') {
+      setTestimonialsData(prev => ({ ...prev, [name]: value }));
+      return;
+    }
+
+    const { ratingValue, reviewCount, conceptText, mainQuote, authorName, authorRole, image, authorImage } = value[0] ?? {};
+    setTestimonialsData(prev => ({
+      ...prev,
+      items: value,
+      ratingValue, reviewCount, conceptText, mainQuote, authorName, authorRole, image, authorImage,
+    }));
+    setPreviewTestimonialsMain(value.map(item => getAssetUrl(item.image)));
+    setPreviewTestimonialsAuthor(value.map(item => getAssetUrl(item.authorImage)));
   };
 
   const handleTestimonialsItemChange = (tabIndex, fieldName, value) => {
     setTestimonialsData(prev => {
-      const items = Array.isArray(prev.items) && prev.items.length >= 3
-        ? [...prev.items]
-        : [
-            {
-              ratingValue: prev.ratingValue || '4.80',
-              reviewCount: prev.reviewCount || '2,688 Reviews',
-              conceptText: prev.conceptText || "From Concept To Reality, The Team Turned My Vision Into A Stunning, Livable Space.",
-              mainQuote: prev.mainQuote || 'I absolutely love my new modern living room!',
-              authorName: prev.authorName || 'Morgan Dufresne',
-              authorRole: prev.authorRole || 'Homeowner',
-              image: prev.image || '',
-              authorImage: prev.authorImage || ''
-            },
-            {
-              ratingValue: '4.90',
-              reviewCount: '1,420 Reviews',
-              conceptText: 'Design. Build. Deliver. Everything our office needed—handled end to end.',
-              mainQuote: 'It is a pleasure to work with subhAAkritee. Together we created our office interior decoration.',
-              authorName: 'Tanmoy',
-              authorRole: 'Company owner',
-              image: '',
-              authorImage: ''
-            },
-            {
-              ratingValue: '4.95',
-              reviewCount: '850 Reviews',
-              conceptText: 'From dream homes to dynamic business spaces, they create architecture that reflects your vision.',
-              mainQuote: 'They delivered outstanding architectural planning. The space layout and structural designs are perfect.',
-              authorName: 'Rajesh Kumar',
-              authorRole: 'Property Developer',
-              image: '',
-              authorImage: ''
-            }
-          ];
+      if (!prev.items[tabIndex]) return prev;
+      const items = [...prev.items];
 
       items[tabIndex] = {
         ...items[tabIndex],
@@ -1127,6 +1110,8 @@ const HomeCustomization = () => {
   };
 
   
+  const happySpacesUnavailable = activeTab === 'happy_spaces' && happySpacesData === null;
+
   const getVisibilityState = () => {
     switch (activeTab) {
       case 'hero': return heroData.isVisible !== false;
@@ -1138,6 +1123,7 @@ const HomeCustomization = () => {
       case 'panoramas': return panoramasData.isVisible !== false;
       case 'team': return teamData.isVisible !== false;
       case 'testimonials': return testimonialsData.isVisible !== false;
+      case 'happy_spaces': return happySpacesData?.isVisible !== false;
       case 'video_banner': return videoBannerData.isVisible !== false;
       case 'blog_section': return blogSectionData.isVisible !== false;
       case 'gallery': return galleryData.isVisible !== false;
@@ -1158,6 +1144,7 @@ const HomeCustomization = () => {
       case 'panoramas': setPanoramasData(p => ({...p, isVisible})); break;
       case 'team': setTeamData(p => ({...p, isVisible})); break;
       case 'testimonials': setTestimonialsData(p => ({...p, isVisible})); break;
+      case 'happy_spaces': setHappySpacesData(p => ({...p, isVisible})); break;
       case 'video_banner': setVideoBannerData(p => ({...p, isVisible})); break;
       case 'blog_section': setBlogSectionData(p => ({...p, isVisible})); break;
       case 'gallery': setGalleryData(p => ({...p, isVisible})); break;
@@ -1166,6 +1153,8 @@ const HomeCustomization = () => {
   };
 
   const handleSave = async () => {
+    if (happySpacesUnavailable) return;
+
     try {
       setSaving(true);
       setErrorMsg('');
@@ -1182,6 +1171,7 @@ const HomeCustomization = () => {
       else if (activeTab === 'panoramas') payload = { content: panoramasData };
       else if (activeTab === 'team') payload = { content: teamData };
       else if (activeTab === 'testimonials') payload = { content: testimonialsData };
+      else if (activeTab === 'happy_spaces') payload = { content: happySpacesData };
       else if (activeTab === 'video_banner') payload = { content: videoBannerData };
       else if (activeTab === 'blog_section') payload = { content: blogSectionData };
       else if (activeTab === 'gallery') payload = { content: galleryData };
@@ -1223,7 +1213,7 @@ const HomeCustomization = () => {
         
         <button 
           onClick={handleSave}
-          disabled={saving}
+          disabled={saving || happySpacesUnavailable}
           className="bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-zinc-900 px-6 py-2.5 rounded-xl font-medium tracking-wide flex items-center justify-center gap-2 transition-all shadow-lg shadow-zinc-900/20 dark:shadow-none disabled:opacity-70 text-sm w-full sm:w-auto"
         >
           {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
@@ -1306,6 +1296,7 @@ const HomeCustomization = () => {
               type="checkbox"
               checked={getVisibilityState()}
               onChange={handleVisibilityToggle}
+              disabled={happySpacesUnavailable}
               className="sr-only"
             />
             <div className={`block w-12 h-7 rounded-full transition-colors duration-300 ${getVisibilityState() ? 'bg-emerald-500' : 'bg-zinc-300 dark:bg-zinc-700'}`}></div>
@@ -1422,6 +1413,20 @@ const HomeCustomization = () => {
         />
       )}
 
+      {activeTab === 'happy_spaces' && (
+        happySpacesData ? (
+          <DynamicBlockEditor
+            block={{ type: 'happySpaces', data: happySpacesData }}
+            index={0}
+            updateBlockData={(_, name, value) => setHappySpacesData(prev => ({ ...prev, [name]: value }))}
+          />
+        ) : (
+          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+            Couldn’t load Happy Spaces settings. Refresh the page to try again.
+          </p>
+        )
+      )}
+
       {activeTab === 'video_banner' && (
         <VideoBannerCustomization
           videoBannerData={videoBannerData}
@@ -1463,7 +1468,7 @@ const HomeCustomization = () => {
       <div className="flex justify-start mt-8 pt-4">
         <button 
           onClick={handleSave}
-          disabled={saving}
+          disabled={saving || happySpacesUnavailable}
           className="bg-zinc-900 hover:bg-zinc-800 text-white px-8 py-3 rounded-xl font-medium tracking-wide flex items-center justify-center gap-2 transition-all shadow-lg shadow-zinc-900/20 disabled:opacity-70 text-sm w-full sm:w-auto"
         >
           {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}

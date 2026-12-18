@@ -56,8 +56,8 @@ const defaultTestimonials = [
   }
 ];
 
-const Testimonials = ({ data: externalData }) => {
-  const [testimonialsList, setTestimonialsList] = useState(defaultTestimonials);
+const Testimonials = ({ data: externalData, compactBottom = false }) => {
+  const [testimonialsList, setTestimonialsList] = useState([]);
   const [activeIdx, setActiveIdx] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
@@ -99,6 +99,36 @@ const Testimonials = ({ data: externalData }) => {
         console.error('Failed to fetch residential testimonials:', err);
       }
 
+      const serverUrl = import.meta.env.VITE_API_URL
+        ? import.meta.env.VITE_API_URL.replace('/api/v1', '')
+        : 'http://localhost:5000';
+
+      const resolveUrl = (path, fallback) => {
+        if (!path) return fallback;
+        if (path.startsWith('http') || path.startsWith('data:')) return path;
+        return `${serverUrl}${path}`;
+      };
+
+      if (Array.isArray(residential?.items)) {
+        const defaults = defaultTestimonials[0];
+        const slides = residential.items
+          .filter(item => item?.mainQuote?.replace(/<[^>]*>|&nbsp;|&#160;|&#xA0;/gi, '').trim())
+          .map(item => ({
+            ...item,
+            isVisible: residential.isVisible,
+            badgeText: residential.badgeText || defaults.badgeText,
+            title: residential.title || defaults.title,
+            description: residential.description || defaults.description,
+            logos: residential.logos || defaults.logos,
+            bottomText: residential.bottomText || defaults.bottomText,
+            image: resolveUrl(item.image, team),
+            authorImage: resolveUrl(item.authorImage),
+          }));
+
+        setTestimonialsList(slides);
+        return;
+      }
+
       try {
         const res = await apiClient.get('/pages/office');
         if (res.data?.success && res.data?.data?.content?.blocks) {
@@ -119,16 +149,6 @@ const Testimonials = ({ data: externalData }) => {
         console.error('Failed to fetch architecture testimonials:', err);
       }
 
-      const serverUrl = import.meta.env.VITE_API_URL 
-        ? import.meta.env.VITE_API_URL.replace('/api/v1', '') 
-        : 'http://localhost:5000';
-
-      const resolveUrl = (path, fallback) => {
-        if (!path) return fallback;
-        if (path.startsWith('http') || path.startsWith('data:')) return path;
-        return `${serverUrl}${path}`;
-      };
-
       const list = [
         {
           type: 'residential',
@@ -136,14 +156,14 @@ const Testimonials = ({ data: externalData }) => {
           badgeText: residential?.badgeText || defaultTestimonials[0].badgeText,
           title: residential?.title || defaultTestimonials[0].title,
           description: residential?.description || defaultTestimonials[0].description,
-          ratingValue: residential?.items?.[0]?.ratingValue || residential?.ratingValue || defaultTestimonials[0].ratingValue,
-          reviewCount: residential?.items?.[0]?.reviewCount || residential?.reviewCount || defaultTestimonials[0].reviewCount,
-          conceptText: residential?.items?.[0]?.conceptText || residential?.conceptText || defaultTestimonials[0].conceptText,
-          mainQuote: residential?.items?.[0]?.mainQuote || residential?.mainQuote || defaultTestimonials[0].mainQuote,
-          authorName: residential?.items?.[0]?.authorName || residential?.authorName || defaultTestimonials[0].authorName,
-          authorRole: residential?.items?.[0]?.authorRole || residential?.authorRole || defaultTestimonials[0].authorRole,
-          image: resolveUrl(residential?.items?.[0]?.image || residential?.image, defaultTestimonials[0].image),
-          authorImage: resolveUrl(residential?.items?.[0]?.authorImage || residential?.authorImage, defaultTestimonials[0].authorImage),
+          ratingValue: residential?.ratingValue || defaultTestimonials[0].ratingValue,
+          reviewCount: residential?.reviewCount || defaultTestimonials[0].reviewCount,
+          conceptText: residential?.conceptText || defaultTestimonials[0].conceptText,
+          mainQuote: residential?.mainQuote || defaultTestimonials[0].mainQuote,
+          authorName: residential?.authorName || defaultTestimonials[0].authorName,
+          authorRole: residential?.authorRole || defaultTestimonials[0].authorRole,
+          image: resolveUrl(residential?.image, defaultTestimonials[0].image),
+          authorImage: resolveUrl(residential?.authorImage, defaultTestimonials[0].authorImage),
           logos: residential?.logos || defaultTestimonials[0].logos,
           bottomText: residential?.bottomText || defaultTestimonials[0].bottomText
         },
@@ -152,14 +172,14 @@ const Testimonials = ({ data: externalData }) => {
           badgeText: residential?.badgeText || office?.badgeText || defaultTestimonials[1].badgeText,
           title: residential?.title || office?.title || defaultTestimonials[1].title,
           description: residential?.description || office?.description || defaultTestimonials[1].description,
-          ratingValue: residential?.items?.[1]?.ratingValue || office?.ratingValue || defaultTestimonials[1].ratingValue,
-          reviewCount: residential?.items?.[1]?.reviewCount || office?.reviewCount || defaultTestimonials[1].reviewCount,
-          conceptText: residential?.items?.[1]?.conceptText || office?.conceptText || defaultTestimonials[1].conceptText,
-          mainQuote: residential?.items?.[1]?.mainQuote || office?.mainQuote || defaultTestimonials[1].mainQuote,
-          authorName: residential?.items?.[1]?.authorName || office?.authorName || defaultTestimonials[1].authorName,
-          authorRole: residential?.items?.[1]?.authorRole || office?.authorRole || defaultTestimonials[1].authorRole,
-          image: resolveUrl(residential?.items?.[1]?.image || office?.image, defaultTestimonials[1].image),
-          authorImage: resolveUrl(residential?.items?.[1]?.authorImage || office?.authorImage, defaultTestimonials[1].authorImage),
+          ratingValue: office?.ratingValue || defaultTestimonials[1].ratingValue,
+          reviewCount: office?.reviewCount || defaultTestimonials[1].reviewCount,
+          conceptText: office?.conceptText || defaultTestimonials[1].conceptText,
+          mainQuote: office?.mainQuote || defaultTestimonials[1].mainQuote,
+          authorName: office?.authorName || defaultTestimonials[1].authorName,
+          authorRole: office?.authorRole || defaultTestimonials[1].authorRole,
+          image: resolveUrl(office?.image, defaultTestimonials[1].image),
+          authorImage: resolveUrl(office?.authorImage, defaultTestimonials[1].authorImage),
           logos: residential?.logos || office?.logos || defaultTestimonials[1].logos,
           bottomText: residential?.bottomText || office?.bottomText || defaultTestimonials[1].bottomText
         },
@@ -168,14 +188,14 @@ const Testimonials = ({ data: externalData }) => {
           badgeText: residential?.badgeText || architecture?.badgeText || defaultTestimonials[2].badgeText,
           title: residential?.title || architecture?.title || defaultTestimonials[2].title,
           description: residential?.description || architecture?.description || defaultTestimonials[2].description,
-          ratingValue: residential?.items?.[2]?.ratingValue || architecture?.ratingValue || defaultTestimonials[2].ratingValue,
-          reviewCount: residential?.items?.[2]?.reviewCount || architecture?.reviewCount || defaultTestimonials[2].reviewCount,
-          conceptText: residential?.items?.[2]?.conceptText || architecture?.conceptText || defaultTestimonials[2].conceptText,
-          mainQuote: residential?.items?.[2]?.mainQuote || architecture?.mainQuote || defaultTestimonials[2].mainQuote,
-          authorName: residential?.items?.[2]?.authorName || architecture?.authorName || defaultTestimonials[2].authorName,
-          authorRole: residential?.items?.[2]?.authorRole || architecture?.authorRole || defaultTestimonials[2].authorRole,
-          image: resolveUrl(residential?.items?.[2]?.image || architecture?.image, defaultTestimonials[2].image),
-          authorImage: resolveUrl(residential?.items?.[2]?.authorImage || architecture?.authorImage, defaultTestimonials[2].authorImage),
+          ratingValue: architecture?.ratingValue || defaultTestimonials[2].ratingValue,
+          reviewCount: architecture?.reviewCount || defaultTestimonials[2].reviewCount,
+          conceptText: architecture?.conceptText || defaultTestimonials[2].conceptText,
+          mainQuote: architecture?.mainQuote || defaultTestimonials[2].mainQuote,
+          authorName: architecture?.authorName || defaultTestimonials[2].authorName,
+          authorRole: architecture?.authorRole || defaultTestimonials[2].authorRole,
+          image: resolveUrl(architecture?.image, defaultTestimonials[2].image),
+          authorImage: resolveUrl(architecture?.authorImage, defaultTestimonials[2].authorImage),
           logos: residential?.logos || architecture?.logos || defaultTestimonials[2].logos,
           bottomText: residential?.bottomText || architecture?.bottomText || defaultTestimonials[2].bottomText
         }
@@ -196,11 +216,13 @@ const Testimonials = ({ data: externalData }) => {
   }, [testimonialsList, isPaused]);
 
   useEffect(() => {
+    if (!testimonialsList.length) return;
+
     const logoInterval = setInterval(() => {
       setLogoIndex(prev => prev + 1);
     }, 2000);
     return () => clearInterval(logoInterval);
-  }, []);
+  }, [testimonialsList.length]);
 
   const handleLogoTransitionEnd = () => {
     if (logoIndex >= 5) {
@@ -218,7 +240,10 @@ const Testimonials = ({ data: externalData }) => {
     }
   }, [logoTransition]);
 
-  const activeSlide = testimonialsList[activeIdx] || defaultTestimonials[0];
+  if (!testimonialsList.length || testimonialsList[0].isVisible === false) return null;
+
+  const visibleIndex = Math.min(activeIdx, testimonialsList.length - 1);
+  const activeSlide = testimonialsList[visibleIndex];
 
   const badgeText = activeSlide.badgeText;
   const title = activeSlide.title;
@@ -260,11 +285,9 @@ const Testimonials = ({ data: externalData }) => {
     });
   };
 
-  if (testimonialsList[0]?.isVisible === false) return null;
-
   return (
     <section 
-      className="py-16 md:py-24 bg-white overflow-hidden"
+      className={`pt-16 md:pt-24 bg-white overflow-hidden ${compactBottom ? 'pb-4 sm:pb-6 lg:pb-8' : 'pb-16 md:pb-24'}`}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
@@ -318,17 +341,19 @@ const Testimonials = ({ data: externalData }) => {
                 <div className="flex flex-row items-center gap-3 sm:gap-6 mb-6">
                   <div className="text-4xl sm:text-6xl font-bold text-gray-900 tracking-tighter shrink-0">{ratingValue}</div>
                   
-                  <div className="flex flex-col items-start gap-1 shrink-0">
-                    <div className="bg-[#ffc300] text-black flex space-x-1 px-2.5 sm:px-3 py-1 rounded-full shadow-md">
-                      {[...Array(5)].map((_, i) => (
-                        <Star key={i} className="w-3 sm:w-3.5 h-3 sm:h-3.5 fill-white text-white" />
-                      ))}
+                  {(ratingValue || reviewCount) && (
+                    <div className="flex flex-col items-start gap-1 shrink-0">
+                      <div className="bg-[#ffc300] text-black flex space-x-1 px-2.5 sm:px-3 py-1 rounded-full shadow-md">
+                        {[...Array(5)].map((_, i) => (
+                          <Star key={i} className="w-3 sm:w-3.5 h-3 sm:h-3.5 fill-white text-white" />
+                        ))}
+                      </div>
+                      <span className="text-[10px] sm:text-xs font-bold text-gray-900 pl-1">{reviewCount}</span>
                     </div>
-                    <span className="text-[10px] sm:text-xs font-bold text-gray-900 pl-1">{reviewCount}</span>
-                  </div>
+                  )}
                   
                   <div className="pl-3 sm:pl-6 border-l border-gray-200">
-                    <p key={activeIdx} className="text-[11px] md:text-xs text-gray-700 font-bold leading-relaxed max-w-[280px] line-clamp-3 animate-in fade-in duration-500">
+                    <p key={visibleIndex} className="text-[11px] md:text-xs text-gray-700 font-bold leading-relaxed max-w-[280px] line-clamp-3 animate-in fade-in duration-500">
                       {conceptText}
                     </p>
                   </div>
@@ -340,24 +365,26 @@ const Testimonials = ({ data: externalData }) => {
               <div className="my-auto py-1 sm:py-2 flex-1 overflow-y-auto hide-scrollbar">
                 
                 <div 
-                  key={activeIdx} 
+                  key={visibleIndex}
                   className="text-gray-600 text-sm sm:text-base md:text-lg lg:text-[19px] font-normal leading-[1.65] max-w-[470px] animate-in fade-in duration-500 [&>p]:mb-2 last:[&>p]:mb-0"
                   dangerouslySetInnerHTML={{ __html: mainQuote }}
                 />
               </div>
 
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 pt-4">
-                <div key={activeIdx} className="flex items-center space-x-4 shrink-0 animate-in fade-in duration-500">
-                  <img 
-                    src={activeSlide.authorImage} 
-                    alt={authorName} 
-                    className="w-12 h-12 rounded-full object-cover shadow-sm shrink-0"
-                    onError={(e) => {
-                      if (e.currentTarget.src !== defaultAuthorImg) {
-                        e.currentTarget.src = defaultAuthorImg;
-                      }
-                    }}
-                  />
+              <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-6 pt-4">
+                <div key={visibleIndex} className="flex items-center space-x-4 shrink-0 animate-in fade-in duration-500">
+                  {activeSlide.authorImage && (
+                    <img
+                      src={activeSlide.authorImage}
+                      alt={authorName || ''}
+                      className="w-12 h-12 rounded-full object-cover shadow-sm shrink-0"
+                      onError={(e) => {
+                        if (e.currentTarget.src !== defaultAuthorImg) {
+                          e.currentTarget.src = defaultAuthorImg;
+                        }
+                      }}
+                    />
+                  )}
                   <div className="flex flex-col text-left">
                     <span className="text-sm font-bold text-gray-900">{authorName}</span>
                     <span className="text-[10px] text-gray-400">{authorRole}</span>
@@ -365,13 +392,13 @@ const Testimonials = ({ data: externalData }) => {
                 </div>
 
                 {/* Slider Dots */}
-                <div className="flex space-x-2 bg-gray-100 hover:bg-gray-200/80 px-4 py-2 rounded-full transition-colors w-fit shrink-0">
+                <div className="flex flex-wrap gap-2 bg-gray-100 hover:bg-gray-200/80 px-4 py-2 rounded-full transition-colors w-fit max-w-full shrink-0">
                   {testimonialsList.map((_, idx) => (
                     <button
                       key={idx}
                       onClick={() => setActiveIdx(idx)}
                       className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                        activeIdx === idx ? 'w-6 bg-[#ffc300]' : 'w-2 bg-gray-300 hover:bg-gray-400'
+                        visibleIndex === idx ? 'w-6 bg-[#ffc300]' : 'w-2 bg-gray-300 hover:bg-gray-400'
                       }`}
                       aria-label={`Go to testimonial ${idx + 1}`}
                     />
@@ -385,19 +412,19 @@ const Testimonials = ({ data: externalData }) => {
 
         {/* Bottom Section - Logos Auto Slider */}
         <div className="pt-8 opal-move-up">
-          <div className="flex items-center justify-center mb-10">
-            <div className="h-px bg-gray-200 flex-grow max-w-[200px] lg:max-w-[400px]"></div>
-            <h3 className="px-6 text-xl md:text-2xl font-bold text-gray-900 whitespace-nowrap">
+          <div className="flex items-center justify-center gap-3 mb-6 sm:gap-6 sm:mb-10">
+            <div className="h-px min-w-4 bg-gray-200 flex-grow max-w-[200px] lg:max-w-[400px]"></div>
+            <h3 className="min-w-0 text-center text-lg sm:text-xl md:text-2xl font-bold text-gray-900 [overflow-wrap:anywhere]">
               {renderTitle(bottomText)}
             </h3>
-            <div className="h-px bg-gray-200 flex-grow max-w-[200px] lg:max-w-[400px]"></div>
+            <div className="h-px min-w-4 bg-gray-200 flex-grow max-w-[200px] lg:max-w-[400px]"></div>
           </div>
 
-          <div className="w-full overflow-hidden px-4 md:px-8 pb-4">
+          <div className={`w-full overflow-hidden px-2 sm:px-4 md:px-8 ${compactBottom ? '' : 'pb-4'}`}>
             <div 
-              className="flex w-full"
+              className="flex w-full [--logo-step:calc(100%/3)] sm:[--logo-step:25%] lg:[--logo-step:20%]"
               style={{
-                transform: `translateX(-${logoIndex * 20}%)`,
+                transform: `translateX(calc(-${logoIndex} * var(--logo-step)))`,
                 transition: logoTransition ? 'transform 0.5s ease-in-out' : 'none'
               }}
               onTransitionEnd={handleLogoTransitionEnd}
@@ -407,7 +434,7 @@ const Testimonials = ({ data: externalData }) => {
                 const logoUrl = isUrl ? resolveAssetUrl(logo) : defaultLogo;
                 
                 return (
-                  <div key={index} className="w-[20%] shrink-0 flex justify-center items-center px-2 md:px-4">
+                  <div key={index} className="w-[var(--logo-step)] shrink-0 flex justify-center items-center px-2 md:px-4">
                     <img 
                       src={logoUrl}
                       alt={`Client Partner Logo`}

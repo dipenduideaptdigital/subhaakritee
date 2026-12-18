@@ -1,6 +1,8 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { renderTitle } from '../../utils/titleRenderer';
+import { isContactCtaLabel } from '../../utils/contactCta';
 
 import img1 from '../../assets/homepage/about3.png';
 import img2 from '../../assets/homepage/about2.png';
@@ -21,6 +23,10 @@ const getAssetUrl = (path, fallback) => {
 };
 
 const AboutSectionTwo = ({ data, onCtaClick }) => {
+  const buttonText = data?.buttonText || "Let's Get Started";
+  const linksToContact = isContactCtaLabel(buttonText);
+  const Cta = linksToContact ? Link : 'button';
+
   const resolvedImg1 = data?.image1
     ? getAssetUrl(data.image1, img1)
     : img1;
@@ -129,8 +135,8 @@ const AboutSectionTwo = ({ data, onCtaClick }) => {
             />
 
             {/* CTA */}
-            <button
-              onClick={onCtaClick}
+            <Cta
+              {...(linksToContact ? { to: '/contact' } : { type: 'button', onClick: onCtaClick })}
               className="
                 group
                 inline-flex
@@ -152,13 +158,13 @@ const AboutSectionTwo = ({ data, onCtaClick }) => {
               "
             >
               <span className="font-['Outfit',sans-serif]">
-                {data?.buttonText || "Let's Get Started"}
+                {buttonText}
               </span>
 
               <div className="w-9 h-9 rounded-full bg-[#ffc300] flex items-center justify-center text-black shadow-sm transition-transform duration-300 group-hover:scale-110">
                 <ArrowRight size={18} />
               </div>
-            </button>
+            </Cta>
 
           </div>
         </div>

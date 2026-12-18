@@ -280,6 +280,8 @@ const DynamicBlockEditor = ({ block, index, updateBlockData }) => {
         { name: 'badgeText', type: 'text', defaultValue: 'FAST AND RELIABLE', placeholder: 'FAST AND RELIABLE' },
         { name: 'description', type: 'tiptap', defaultValue: 'Transform your vision into reality with our innovative designs, creating modern spaces that blend functionality, aesthetics, and sustainability.', placeholder: 'Description...' },
         { name: 'watermarkText', type: 'text', defaultValue: 'Interior', placeholder: 'Interior' },
+        { name: 'startProjectText', type: 'text', defaultValue: 'Start Project', placeholder: 'Start Project' },
+        { name: 'startProjectLink', type: 'text', defaultValue: '/contact', placeholder: '/contact (default)' },
         { name: 'backgroundImage', type: 'image' },
       ]);
     case 'aboutSectionTwo':

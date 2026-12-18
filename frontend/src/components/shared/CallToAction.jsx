@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowUpRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 const CallToAction = () => {
   return (
@@ -21,14 +22,14 @@ const CallToAction = () => {
             Have A Project In <span className="text-[#ffc300]">Mind?&nbsp;Let's<br/>Make</span> It Happen
           </h2>
           
-          <button className="group inline-flex items-center gap-4 border border-zinc-300 rounded-full pl-6 pr-2 py-2 hover:border-[#ffc300] transition-colors">
+          <Link to="/contact" className="group inline-flex items-center gap-4 border border-zinc-300 rounded-full pl-6 pr-2 py-2 hover:border-[#ffc300] transition-colors">
             <span className="text-[13px] font-bold tracking-wider text-zinc-600 uppercase group-hover:text-zinc-900 transition-colors">
               Book A Free Consultation
             </span>
             <div className="w-10 h-10 rounded-full bg-[#ffc300] flex items-center justify-center text-black transition-transform group-hover:scale-105">
               <ArrowUpRight className="w-5 h-5" />
             </div>
-          </button>
+          </Link>
         </div>
       </div>
     </div>

@@ -1,327 +1,159 @@
-import React, { useState, useEffect } from 'react';
-import { ChevronDown, Phone, Search, Menu, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ChevronDown, Phone } from 'lucide-react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { pagesApi } from '../../api/pages';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import logo from '../../assets/logos/logo2.svg'; 
+import useHeaderSettings from '../../hooks/useHeaderSettings';
+import { isContactCtaLabel } from '../../utils/contactCta';
+import { HeaderLogo, HeaderMobileMenu } from './HeaderControls';
 
-const Navbar = () => {
-  const [pages, setPages] = useState([]);
-  const [servicePages, setServicePages] = useState([]);
-  const [isOpen, setIsOpen] = useState(false);
-  const [isServicesMobileOpen, setIsServicesMobileOpen] = useState(false);
-  const location = useLocation();
-  const navigate = useNavigate();
+const menuPaths = {
+  home: '/',
+  about: '/about',
+  projects: '/projects',
+  blog: '/blog',
+  contact: '/contact',
+};
 
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-    }
-    return () => {
-      document.body.style.overflow = 'unset';
-    };
-  }, [isOpen]);
+const desktopLinkClass = 'break-words py-2 transition-colors hover:text-[#ffc300] aria-[current=page]:text-[#ffc300]';
+const mobileLinkClass = 'break-words py-1 text-[17px] font-semibold text-white/90 transition-colors hover:text-[#ffc300] aria-[current=page]:text-[#ffc300]';
+const quoteClass = 'rounded-full bg-[#ffc300] text-center font-bold text-black shadow-lg transition-all hover:bg-[#e6b000] hover:shadow-[#ffc300]/40 [overflow-wrap:anywhere]';
 
-  useEffect(() => {
-    setIsOpen(false);
-    setIsServicesMobileOpen(false);
-  }, [location.pathname]);
+function HeaderPhone({ label, number }) {
+  if (!number) return null;
 
-  useEffect(() => {
-    const fetchPages = async () => {
-      try {
-        const response = await pagesApi.getPublicPages();
-        const allPages = response.data || [];
-        
-        const excludeSlugs = [
-          'services', 'service', 
-          'about', 'about-us', 
-          'projects', 'project', 'our-projects',
-          'contact', 'contact-us', 
-          'blog', 'blogs',
-          'home', 'homepage'
-        ];
-        
-        const fetchedServicePages = allPages.filter(page => {
-          return page.fullPath?.startsWith('/services/') && page.showInMenu !== false;
-        });
-        setServicePages(fetchedServicePages);
+  const dialNumber = number.replace(/[^\d+]/g, '');
+  return (
+    <a href={`tel:${dialNumber}`} className="flex min-w-0 items-center gap-3 hover:text-[#ffc300]">
+      <Phone aria-hidden="true" className="h-5 w-5 shrink-0" />
+      <span className="flex min-w-0 flex-col">
+        <span className="break-words text-xs font-semibold">{label}</span>
+        <span className="text-[10px] opacity-80">{number}</span>
+      </span>
+    </a>
+  );
+}
 
-        const filteredPages = allPages.filter(page => {
-          const currentSlug = (page.slug || '').toLowerCase().trim();
-          
-          if (excludeSlugs.includes(currentSlug)) return false;
-          if (page.fullPath?.startsWith('/services/')) return false; 
-          if (page.showInMenu === false) return false;
+function HeaderQuote({ label, className, onClose }) {
+  if (isContactCtaLabel(label)) {
+    return <Link to="/contact" onClick={onClose} className={className}>{label}</Link>;
+  }
 
-          return true;
-        });
-        
-        setPages(filteredPages);
-      } catch (err) {
-        console.error('Failed to load navbar pages:', err);
-      }
-    };
-    fetchPages();
-  }, [location.pathname]);
-
-  const handleNavClick = (e, targetId) => {
-    e.preventDefault();
-    
-    if (location.pathname !== '/') {
-      navigate(`/#${targetId}`);
-    } else {
-      const element = document.getElementById(targetId);
-      if (element) {
-        const headerOffset = 0; 
-        const elementPosition = element.getBoundingClientRect().top;
-        const offsetPosition = elementPosition + window.scrollY - headerOffset;
-
-        window.scrollTo({
-          top: offsetPosition,
-          behavior: 'smooth'
-        });
-      }
-    }
+  const openQuote = () => {
+    onClose?.();
+    window.dispatchEvent(new Event('open-consultation-modal'));
   };
 
+  return <button type="button" onClick={openQuote} className={className}>{label}</button>;
+}
+
+function ServiceLinks({ pages, className, onClick }) {
+  return pages.map(page => (
+    <Link key={page.id} to={page.fullPath} onClick={onClick} className={className}>
+      {page.title}
+    </Link>
+  ));
+}
+
+function MobileServices({ label, pages, active, closeMenu }) {
+  const [expanded, setExpanded] = useState(false);
+
   return (
-    <nav className="absolute top-0 left-0 right-0 z-50 px-8 py-6 flex items-center justify-between text-white bg-gradient-to-b from-black/50 to-transparent">
-      {/* Logo Section */}
-      <Link to="/" className="flex items-center cursor-pointer">
-        <img 
-          src={logo} 
-          alt="Subhaakritee Logo" 
-          className="h-10 md:h-12 w-auto object-contain" 
-        />
-      </Link>
-
-      {/* Navigation Links */}
-      <div className="hidden lg:flex items-center space-x-12 text-base font-light">
-        <NavLink 
-          to="/about" 
-          className={({ isActive }) => `flex items-center hover:text-[#ffc300] transition-colors ${isActive ? 'text-[#ffc300]' : ''}`}
-        >
-          About
-        </NavLink>
-        
-        <div className="relative group">
-          <button 
-            type="button"
-            className={`flex items-center hover:text-[#ffc300] transition-colors py-2 outline-none cursor-default ${location.pathname.startsWith('/services') ? 'text-[#ffc300]' : ''}`}
-          >
-            Services <ChevronDown className="w-4 h-4 ml-1 opacity-70" />
-          </button>
-          
-          <div className="absolute left-0 mt-2 w-56 rounded-xl bg-white shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 border border-gray-100 overflow-hidden text-gray-800 font-normal">
-            {servicePages.length > 0 ? (
-              <ul className="py-2">
-                {servicePages.map((page) => (
-                  <li key={page.id}>
-                    <Link
-                      to={page.fullPath ? (page.fullPath.startsWith('/') ? page.fullPath : `/${page.fullPath}`) : `/${page.slug}`}
-                      className="block px-4 py-2 text-sm hover:bg-gray-50 hover:text-primary transition-colors"
-                    >
-                      {page.title}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="px-4 py-3 text-sm text-gray-500 italic">No specific services added yet</div>
-            )}
-          </div>
-        </div>
-
-        <NavLink 
-          to="/projects" 
-          className={({ isActive }) => `flex items-center hover:text-[#ffc300] transition-colors ${isActive ? 'text-[#ffc300]' : ''}`}
-        >
-          Projects
-        </NavLink>
-        
-        {/* Dynamic Pages Dropdown */}
-        {/* <div className="relative group">
-          <button className="flex items-center hover:text-gray-300 transition-colors py-2">
-            Pages <ChevronDown className="w-4 h-4 ml-1 opacity-70" />
-          </button>
-          
-          <div className="absolute left-0 mt-2 w-48 rounded-xl bg-white shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 border border-gray-100 overflow-hidden text-gray-800 font-normal">
-            {pages.length > 0 ? (
-              <ul className="py-2">
-                {pages.map((page) => (
-                  <li key={page.id}>
-                    <Link
-                      to={page.fullPath ? (page.fullPath.startsWith('/') ? page.fullPath : `/${page.fullPath}`) : `/${page.slug}`}
-                      className="block px-4 py-2 text-sm hover:bg-gray-50 hover:text-primary transition-colors"
-                    >
-                      {page.title}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="px-4 py-3 text-sm text-gray-500 italic">No pages found</div>
-            )}
-          </div>
-        </div> */}
-
-        <NavLink 
-          to="/blog" 
-          className={({ isActive }) => `hover:text-[#ffc300] transition-colors py-2 ${isActive ? 'text-[#ffc300]' : ''}`}
-        >
-          Blog
-        </NavLink>
-        <NavLink 
-          to="/contact" 
-          className={({ isActive }) => `flex items-center hover:text-[#ffc300] transition-colors ${isActive ? 'text-[#ffc300]' : ''}`}
-        >
-          Contact Us
-        </NavLink>
-      </div>
-
-      {/* Right Actions */}
-      <div className="hidden md:flex items-center space-x-6">
-        <div className="flex items-center space-x-3">
-          <Phone className="w-5 h-5 text-white" />
-          <div className="flex flex-col">
-            <span className="text-xs font-semibold">Contact Us</span>
-            <span className="text-[10px] opacity-80">+91 9831-637-409</span>
-          </div>
-        </div>
-        
-        <button 
-          onClick={(e) => {
-            e.preventDefault();
-            window.dispatchEvent(new Event('open-consultation-modal'));
-          }}
-          className="bg-[#ffc300] hover:bg-[#e6b000] text-black px-6 py-2.5 rounded-full text-sm font-bold transition-all shadow-lg hover:shadow-[#ffc300]/40 cursor-pointer"
-        >
-          Get A Quote!
-        </button>
-
-      </div>
-
-      {/* Mobile Menu Button */}
-      <button 
-        onClick={() => setIsOpen(!isOpen)} 
-        className="lg:hidden text-white bg-black/25 hover:bg-black/35 p-2.5 rounded-full backdrop-blur-md transition-all focus:outline-none z-50 cursor-pointer border border-white/10"
+    <div>
+      <button
+        type="button"
+        onClick={() => setExpanded(open => !open)}
+        aria-expanded={expanded}
+        className={`flex w-full items-center justify-between gap-2 text-left ${mobileLinkClass} ${active ? 'text-[#ffc300]' : ''}`}
       >
-        {isOpen ? <X className="w-5.5 h-5.5" /> : <Menu className="w-5.5 h-5.5" />}
+        <span className="min-w-0">{label}</span>
+        <ChevronDown className={`h-4 w-4 shrink-0 opacity-70 transition-transform ${expanded ? 'rotate-180' : ''}`} />
       </button>
-
-      {/* Mobile Drawer Overlay */}
-      {isOpen && (
-        <div 
-          onClick={() => setIsOpen(false)}
-          className="fixed inset-0 bg-black/40 backdrop-blur-[2px] z-40 lg:hidden animate-fade-in"
-        />
+      {expanded && (
+        <div className="mt-2 flex flex-col gap-3 rounded-lg border-l border-white/5 bg-white/5 py-2 pl-4 pr-2">
+          <ServiceLinks pages={pages} onClick={closeMenu} className="break-words text-sm font-medium text-gray-300 hover:text-[#ffc300]" />
+          {pages.length === 0 && <span className="text-xs italic text-gray-400">No services available</span>}
+        </div>
       )}
+    </div>
+  );
+}
 
-      {/* Mobile Sidebar Drawer */}
-      <div 
-        className={`fixed top-0 right-0 h-full w-[280px] sm:w-[320px] bg-zinc-950/75 backdrop-blur-xl border-l border-white/10 shadow-2xl z-50 p-6 flex flex-col justify-between transition-transform duration-300 ease-in-out lg:hidden ${
-          isOpen ? 'translate-x-0' : 'translate-x-full'
-        }`}
-      >
-        <div className="flex flex-col">
-          {/* Header of Drawer */}
-          <div className="flex items-center justify-between mb-8 pb-4 border-b border-white/5">
-            <span className="font-bold text-lg text-white">Menu</span>
-            <button 
-              onClick={() => setIsOpen(false)}
-              className="text-white hover:text-gray-300 p-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 transition-colors cursor-pointer focus:outline-none"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
+const Navbar = () => {
+  const settings = useHeaderSettings();
+  const [servicePages, setServicePages] = useState([]);
+  const { pathname } = useLocation();
+  const servicesActive = pathname === '/services' || pathname.startsWith('/services/');
 
-          {/* Navigation Links */}
-          <div className="flex flex-col space-y-4">
-            <NavLink 
-              to="/" 
-              onClick={() => setIsOpen(false)} 
-              className={({ isActive }) => `text-[17px] font-semibold hover:translate-x-1 transition-all py-1 animate-in fade-in slide-in-from-right-3 duration-200 ${isActive ? 'text-[#ffc300]' : 'text-white/90 hover:text-[#ffc300]'}`}
-            >
-              Home
-            </NavLink>
-            <NavLink 
-              to="/about" 
-              onClick={() => setIsOpen(false)} 
-              className={({ isActive }) => `text-[17px] font-semibold hover:translate-x-1 transition-all py-1 animate-in fade-in slide-in-from-right-3 duration-250 ${isActive ? 'text-[#ffc300]' : 'text-white/90 hover:text-[#ffc300]'}`}
-            >
-              About
-            </NavLink>
+  useEffect(() => {
+    let active = true;
 
-            {/* Collapsible Services */}
-            <div className="flex flex-col">
-              <button 
-                onClick={() => setIsServicesMobileOpen(!isServicesMobileOpen)}
-                className={`flex items-center justify-between text-[17px] font-semibold py-1 focus:outline-none w-full text-left animate-in fade-in slide-in-from-right-3 duration-300 ${location.pathname.startsWith('/services') ? 'text-[#ffc300]' : 'text-white/90 hover:text-[#ffc300]'}`}
+    pagesApi.getPublicPages()
+      .then(response => {
+        if (active) {
+          setServicePages((response.data || []).filter(page =>
+            page.fullPath?.startsWith('/services/') && page.showInMenu !== false
+          ));
+        }
+      })
+      .catch(error => {
+        if (active) console.error('Failed to load navbar service pages:', error);
+      });
+
+    return () => { active = false; };
+  }, [pathname]);
+
+  return (
+    <nav aria-label="Main navigation" className="absolute inset-x-0 top-0 z-50 flex items-center justify-between gap-4 bg-gradient-to-b from-black/50 to-transparent px-5 py-6 text-white sm:px-8">
+      <HeaderLogo settings={settings} />
+
+      <div className="hidden min-w-0 items-center gap-x-4 text-base font-light lg:flex xl:gap-x-8 2xl:gap-x-12">
+        {settings.mainMenu.filter(item => item.id !== 'home').map(item => (
+          item.id === 'services' ? (
+            <div key={item.id} className="group relative min-w-0">
+              <button
+                type="button"
+                className={`flex items-center gap-1 text-left ${desktopLinkClass} ${servicesActive ? 'text-[#ffc300]' : ''}`}
               >
-                <span>Services</span>
-                <ChevronDown className={`w-4 h-4 ml-1 opacity-70 transition-transform duration-200 ${isServicesMobileOpen ? 'rotate-180 text-blue-400' : ''}`} />
+                <span className="min-w-0">{item.label}</span>
+                <ChevronDown className="h-4 w-4 shrink-0 opacity-70" />
               </button>
-              
-              {isServicesMobileOpen && (
-                <div className="flex flex-col space-y-3 mt-2 pl-4 py-2 border-l border-white/5 bg-white/5 rounded-lg animate-in fade-in slide-in-from-top-1 duration-150">
-                  {servicePages.length > 0 ? (
-                    servicePages.map((page) => (
-                      <Link
-                        key={page.id}
-                        to={page.fullPath ? (page.fullPath.startsWith('/') ? page.fullPath : `/${page.fullPath}`) : `/${page.slug}`}
-                        onClick={() => setIsOpen(false)}
-                        className="text-sm font-medium text-gray-300 hover:text-[#ffc300] capitalize"
-                      >
-                        {page.title}
-                      </Link>
-                    ))
-                  ) : (
-                    <span className="text-xs text-gray-500 italic">No services available</span>
-                  )}
+              <div className="invisible absolute left-0 top-full w-56 pt-2 opacity-0 transition-all duration-300 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+                <div className="max-h-[55vh] overflow-y-auto rounded-xl border border-gray-100 bg-white py-2 font-normal text-gray-800 shadow-xl">
+                  <ServiceLinks pages={servicePages} className="block break-words px-4 py-2 text-sm transition-colors hover:bg-gray-50 hover:text-primary" />
+                  {servicePages.length === 0 && <p className="px-4 py-2 text-sm italic text-gray-500">No specific services added yet</p>}
                 </div>
-              )}
+              </div>
             </div>
-
-            <NavLink 
-              to="/projects" 
-              onClick={() => setIsOpen(false)} 
-              className={({ isActive }) => `text-[17px] font-semibold hover:translate-x-1 transition-all py-1 animate-in fade-in slide-in-from-right-3 duration-350 ${isActive ? 'text-[#ffc300]' : 'text-white/90 hover:text-[#ffc300]'}`}
-            >
-              Projects
-            </NavLink>
-            <NavLink 
-              to="/blog" 
-              onClick={() => setIsOpen(false)} 
-              className={({ isActive }) => `text-[17px] font-semibold hover:translate-x-1 transition-all py-1 animate-in fade-in slide-in-from-right-3 duration-400 ${isActive ? 'text-[#ffc300]' : 'text-white/90 hover:text-[#ffc300]'}`}
-            >
-              Blog
-            </NavLink>
-            <NavLink 
-              to="/contact" 
-              onClick={() => setIsOpen(false)} 
-              className={({ isActive }) => `text-[17px] font-semibold hover:translate-x-1 transition-all py-1 animate-in fade-in slide-in-from-right-3 duration-450 ${isActive ? 'text-[#ffc300]' : 'text-white/90 hover:text-[#ffc300]'}`}
-            >
-              Contact Us
-            </NavLink>
-          </div>
-        </div>
-
-        {/* Bottom CTA Button */}
-        <div className="pt-6 border-t border-white/5">
-          <button 
-            onClick={(e) => {
-              e.preventDefault();
-              setIsOpen(false);
-              window.dispatchEvent(new Event('open-consultation-modal'));
-            }}
-            className="w-full bg-[#ffc300] hover:bg-[#e6b000] text-black py-3 rounded-xl text-[15px] font-bold transition-all shadow-lg hover:shadow-[#ffc300]/40 cursor-pointer text-center"
-          >
-            Get A Quote!
-          </button>
-        </div>
+          ) : (
+            <NavLink key={item.id} to={menuPaths[item.id]} className={`min-w-0 ${desktopLinkClass}`}>{item.label}</NavLink>
+          )
+        ))}
       </div>
+
+      <div className="hidden min-w-0 items-center gap-4 md:flex xl:gap-6">
+        <HeaderPhone label={settings.phoneLabel} number={settings.phoneNumber} />
+        <HeaderQuote label={settings.mainCtaLabel} className={`px-4 py-2.5 text-sm xl:px-6 ${quoteClass}`} />
+      </div>
+
+      <HeaderMobileMenu label={settings.mobileMenuLabel}>
+        {closeMenu => (
+          <>
+            <div className="flex flex-col gap-3">
+              {settings.mainMenu.map(item => (
+                item.id === 'services' ? (
+                  <MobileServices key={item.id} label={item.label} pages={servicePages} active={servicesActive} closeMenu={closeMenu} />
+                ) : (
+                  <NavLink key={item.id} to={menuPaths[item.id]} onClick={closeMenu} className={mobileLinkClass}>{item.label}</NavLink>
+                )
+              ))}
+            </div>
+            <div className="mt-auto space-y-4 pt-6">
+              <HeaderPhone label={settings.phoneLabel} number={settings.phoneNumber} />
+              <HeaderQuote label={settings.mainCtaLabel} onClose={closeMenu} className={`block w-full px-3 py-3 text-[15px] ${quoteClass}`} />
+            </div>
+          </>
+        )}
+      </HeaderMobileMenu>
     </nav>
   );
 };

@@ -173,7 +173,7 @@ const PageEditor = () => {
 
     switch (type) {
       case 'heroSectionTwo':
-        defaultData = { title: 'Find Your [Inspired]\n[Interior] Design', badgeText: 'FAST AND RELIABLE', description: 'Transform your vision into reality with our innovative designs, creating modern spaces that blend functionality, aesthetics, and sustainability.', watermarkText: 'Interior', backgroundImage: '' }; break;
+        defaultData = { ...puckConfig.components.heroSectionTwo.defaultProps }; break;
       case 'aboutSectionTwo':
         defaultData = {
           title: 'Architecture\n[And Interiors, Our Dual]\nExpertise',

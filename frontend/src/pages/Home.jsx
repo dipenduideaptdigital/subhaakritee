@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { ArrowUp } from 'lucide-react';
 import useScrollAnimation from '../hooks/useScrollAnimation';
 import apiClient from '../api/client';
+import { hasHappySpacesCardContent, homepageHappySpacesEndpoint } from '../config/homepageHappySpaces';
 import Hero from '../components/home/Hero';
 import Services from '../components/home/Services';
 
@@ -13,6 +14,7 @@ const HowWeWork = lazy(() => import('../components/home/HowWeWork'));
 const Panoramas = lazy(() => import('../components/home/Panoramas'));
 const Team = lazy(() => import('../components/home/Team'));
 const Testimonials = lazy(() => import('../components/home/Testimonials'));
+const HappySpaces = lazy(() => import('../components/landing-design-2/HappySpaces'));
 const VideoBanner = lazy(() => import('../components/home/VideoBanner'));
 const BlogSection = lazy(() => import('../components/home/BlogSection'));
 const Gallery = lazy(() => import('../components/home/Gallery'));
@@ -27,6 +29,19 @@ const SectionFallback = () => (
 const Home = () => {
   useScrollAnimation();
   const location = useLocation();
+  const [happySpacesData, setHappySpacesData] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    apiClient.get(homepageHappySpacesEndpoint)
+      .then(({ data }) => {
+        if (active) setHappySpacesData(data?.data?.content ?? {});
+      })
+      .catch(() => {
+        if (active) setHappySpacesData({});
+      });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (location.hash) {
@@ -50,6 +65,9 @@ const Home = () => {
     }
   }, [location]);
 
+  const showHappySpaces = Boolean(happySpacesData && happySpacesData.isVisible !== false &&
+    (!Array.isArray(happySpacesData.items) || happySpacesData.items.some(hasHappySpacesCardContent)));
+
   return (
     <>
       <Hero />
@@ -72,7 +90,10 @@ const Home = () => {
           <OurProjects />
         </div>
         
-        <Testimonials />
+        <Testimonials compactBottom={showHappySpaces} />
+        {showHappySpaces && (
+          <HappySpaces data={happySpacesData} sectionId="happy-spaces" homepage />
+        )}
         <Panoramas />
         <Team />
         <VideoBanner />
