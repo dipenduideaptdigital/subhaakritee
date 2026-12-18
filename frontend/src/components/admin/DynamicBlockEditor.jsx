@@ -103,10 +103,10 @@ const DynamicBlockEditor = ({ block, index, updateBlockData }) => {
   };
 
   // Array Item Change Handlers
-  const handleArrayItemChange = (arrayField, itemIndex, itemField, value) => {
-    const newArray = [...(data[arrayField] || [])];
+  const handleArrayItemChange = ({ name, defaultArray }, itemIndex, itemField, value) => {
+    const newArray = [...(data[name] ?? defaultArray ?? [])];
     newArray[itemIndex] = { ...newArray[itemIndex], [itemField]: value };
-    updateBlockData(index, arrayField, newArray);
+    updateBlockData(index, name, newArray);
   };
 
   const handleArrayStringChange = (arrayField, itemIndex, value) => {
@@ -172,13 +172,13 @@ const DynamicBlockEditor = ({ block, index, updateBlockData }) => {
                           {subField.type === 'tiptap' ? (
                             <CollapsibleTiptap
                               value={item[subField.name] || ''}
-                              onChange={(htmlValue) => handleArrayItemChange(field.name, itemIdx, subField.name, htmlValue)}
+                              onChange={(htmlValue) => handleArrayItemChange(field, itemIdx, subField.name, htmlValue)}
                             />
                           ) : subField.type === 'textarea' ? (
                             <textarea
                               rows="2"
                               value={item[subField.name] || ''}
-                              onChange={(e) => handleArrayItemChange(field.name, itemIdx, subField.name, e.target.value)}
+                              onChange={(e) => handleArrayItemChange(field, itemIdx, subField.name, e.target.value)}
                               placeholder={subField.placeholder || ''}
                               className="w-full px-3 py-2 border border-zinc-200 dark:border-zinc-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-zinc-900/10 dark:focus:ring-indigo-500/30 dark:focus:border-indigo-500 text-sm bg-zinc-50 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder-zinc-600 transition-colors"
                             />
@@ -186,14 +186,14 @@ const DynamicBlockEditor = ({ block, index, updateBlockData }) => {
                             <div className="flex-1">
                               <ImageField 
                                 value={item[subField.name] || ''} 
-                                onChange={(url) => handleArrayItemChange(field.name, itemIdx, subField.name, url)} 
+                                onChange={(url) => handleArrayItemChange(field, itemIdx, subField.name, url)}
                               />
                             </div>
                           ) : (
                             <input
                               type="text"
                               value={item[subField.name] || ''}
-                              onChange={(e) => handleArrayItemChange(field.name, itemIdx, subField.name, e.target.value)}
+                              onChange={(e) => handleArrayItemChange(field, itemIdx, subField.name, e.target.value)}
                               placeholder={subField.placeholder || ''}
                               className="w-full px-3 py-2 border border-zinc-200 dark:border-zinc-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-zinc-900/10 dark:focus:ring-indigo-500/30 dark:focus:border-indigo-500 text-sm bg-zinc-50 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder-zinc-600 transition-colors"
                             />
@@ -731,11 +731,12 @@ const DynamicBlockEditor = ({ block, index, updateBlockData }) => {
         { name: 'description', type: 'tiptap', defaultValue: '<p>Lorem ipsum dolor sit amet consectetur...</p>' },
         { name: 'backgroundImage', type: 'image' },
         { 
-          name: 'galleryItems', type: 'array', defaultItem: { title: '', image: '' },
+          name: 'galleryItems', type: 'array', defaultItem: { title: '', image: '', altText: '' },
           defaultArray: [{ title: 'Project 1', image: '' }],
           itemFields: [
             { name: 'title', type: 'text', placeholder: 'Project Title' },
-            { name: 'image', type: 'image' }
+            { name: 'image', type: 'image' },
+            { name: 'altText', type: 'text', placeholder: 'Describe what this photo shows' }
           ]
         }
       ]);

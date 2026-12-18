@@ -157,7 +157,7 @@ const MobileAboutGallery = ({
 
                     <img
                       src={item.image}
-                      alt={item.title || `Gallery ${index + 1}`}
+                      alt={item.altText?.trim() || item.title || `Gallery ${index + 1}`}
                       loading="lazy"
                       draggable={false}
                       className="w-full h-full object-cover"
