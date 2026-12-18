@@ -997,9 +997,10 @@ export const puckConfig = {
           type: "array",
           arrayFields: {
             title: { type: "text" },
-            image: { type: "custom", render: ({ onChange, value }) => <ImageField value={value} onChange={onChange} /> }
+            image: { type: "custom", render: ({ onChange, value }) => <ImageField value={value} onChange={onChange} /> },
+            altText: { type: "text", label: "Alt Text" }
           },
-          defaultItemProps: { title: 'Project Title', image: '' }
+          defaultItemProps: { title: 'Project Title', image: '', altText: '' }
         }
       },
       defaultProps: {

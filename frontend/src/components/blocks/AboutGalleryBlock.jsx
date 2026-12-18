@@ -98,6 +98,7 @@ const AboutGalleryBlock = ({ backgroundImage, badgeText, title, description, gal
       }
       items={items.map((item) => ({
         title: item.title,
+        altText: item.altText,
         image: resolveAssetUrl(
           item.image,
           '/default-gallery.png'
@@ -160,7 +161,7 @@ const AboutGalleryBlock = ({ backgroundImage, badgeText, title, description, gal
                   <div className="overflow-hidden rounded-[24px] w-full h-[270px] relative shadow-lg hover:shadow-2xl transition-all duration-500 border border-white/20 group-hover:border-white/40">
                     <img
                       src={resolveAssetUrl(item.image, '/default-gallery.png')}
-                      alt={item.title}
+                      alt={item.altText?.trim() || item.title || ''}
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 bg-white/10"
                     />
                   </div>

@@ -241,7 +241,7 @@ const BlogEditor = () => {
               onClick={() => setIsMediaModalOpen(true)}
             >
               {coverPreview ? (
-                <img src={coverPreview} className="w-full h-full object-cover group-hover:opacity-80 transition-opacity"/>
+                <img src={coverPreview} alt={formData.title?.trim() || 'Blog cover preview'} className="w-full h-full object-cover group-hover:opacity-80 transition-opacity" />
               ) : (
                 <span className="text-zinc-400 dark:text-zinc-500 font-bold flex flex-col items-center group-hover:text-blue-500 transition-colors">
                   <Upload className="w-6 h-6 mb-2"/> Select Cover
