@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { pagesApi } from '../../../api/pages';
 import Can from '../../../components/shared/Can';
+import { getCmsPageType } from '../../../utils/cmsPageType';
 import { 
   FileText, 
   Plus, 
@@ -77,7 +78,6 @@ const PageList = () => {
   const [activeTab, setActiveTab] = useState('ALL');
   const [isDeleting, setIsDeleting] = useState(null);
   
-  const navigate = useNavigate();
   const location = useLocation();
 
   const isSitePagesMode = location.pathname.includes('/admin/site-pages');
@@ -143,30 +143,8 @@ const PageList = () => {
     }
   ];
 
-  const coreSiteSlugs = [
-    'about', 'about-us', 
-    'projects', 'project', 'our-projects',
-    'contact', 'contact-us', 
-    'blog', 'blogs',
-    'home', 'homepage',
-    'privacy', 'privacy-policy', 'terms', 'terms-and-conditions'
-  ];
-
-  const relevantPages = pages.filter(page => {
-    const currentSlug = (page.slug || '').toLowerCase().trim();
-    const fullPath = (page.fullPath || '').toLowerCase().trim();
-    
-    // Check if the page is a service page
-    const isServicePage = currentSlug === 'services' || currentSlug === 'service' || fullPath.startsWith('/services') || page.template === 'service-page';
-
-    if (isServicesMode) {
-      return isServicePage;
-    } else if (isSitePagesMode) {
-      return coreSiteSlugs.includes(currentSlug) && !isServicePage;
-    } else {
-      return !coreSiteSlugs.includes(currentSlug) && !isServicePage;
-    }
-  });
+  const pageType = isServicesMode ? 'service' : isSitePagesMode ? 'site' : 'landing';
+  const relevantPages = pages.filter(page => getCmsPageType(page) === pageType);
 
   const allPages = (isSitePagesMode || isServicesMode) ? relevantPages : [...staticPages, ...relevantPages];
 

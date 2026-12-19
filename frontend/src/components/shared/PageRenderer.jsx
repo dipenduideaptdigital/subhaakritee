@@ -38,17 +38,17 @@ import AboutGalleryBlock from '../blocks/AboutGalleryBlock';
 import ProjectsHero from '../projects/ProjectsHero';
 import BlogHero from '../blog/BlogHero';
 
-const BlockMapper = memo(({ block, index }) => {
+const BlockMapper = memo(function BlockMapper({ block, index, onOpenQuote }) {
   const { type, data } = block;
   
   if (data?.isVisible === false) return null;
 
   switch (type) {
-    case 'hero': return <Hero key={index} data={data} />;
+    case 'hero': return <Hero key={index} data={data} onOpenQuote={onOpenQuote} />;
     case 'services': return <Services key={index} data={data} />;
-    case 'about': return <AboutSection key={index} data={data} />;
+    case 'about': return <AboutSection key={index} data={data} onOpenQuote={onOpenQuote} />;
     case 'our_services': return <OurServices key={index} data={data} />;
-    case 'how_we_work': return <HowWeWork key={index} data={data} />;
+    case 'how_we_work': return <HowWeWork key={index} data={data} onOpenQuote={onOpenQuote} />;
     case 'our_projects': return <OurProjects key={index} data={data} />;
     case 'panoramas': return <Panoramas key={index} data={data} />;
     case 'team': return <Team key={index} data={data} />;
@@ -56,13 +56,13 @@ const BlockMapper = memo(({ block, index }) => {
     case 'video_banner': return <VideoBanner key={index} data={data} />;
     case 'blog_section': return <BlogSection key={index} data={data} />;
     case 'gallery': return <Gallery key={index} data={data} />;
-    case 'cta': return <CtaSection key={index} data={data} />;
+    case 'cta': return <CtaSection key={index} data={data} onOpenQuote={onOpenQuote} />;
     case 'contactForm': return <ContactFormBlock key={index} data={data} />;
     case 'contactBanner': return <ContactBannerBlock key={index} {...data} />;
     case 'contactInfo': return <ContactInfoBlock key={index} {...data} />;
     case 'serviceBanner': return <ServiceBannerBlock key={index} {...data} />;
     case 'serviceDetails': return <ServiceDetailsBlock key={index} {...data} />;
-    case 'ctaSection': return <CtaSectionBlock key={index} {...data} />;
+    case 'ctaSection': return <CtaSectionBlock key={index} {...data} onOpenQuote={onOpenQuote} />;
     case 'aboutBanner': return <AboutBannerBlock key={index} {...data} />;
     case 'aboutExperience': return <AboutExperienceBlock key={index} {...data} />;
     case 'aboutProcess': return <AboutProcessBlock key={index} {...data} />;
@@ -70,16 +70,16 @@ const BlockMapper = memo(({ block, index }) => {
     case 'aboutAwards': return <AboutAwardsBlock key={index} {...data} />;
     case 'aboutGallery': return <AboutGalleryBlock key={index} {...data} />;
     case 'heroSectionTwo': return <HeroSectionTwo key={index} data={data} />;
-    case 'aboutSectionTwo': return <AboutSectionTwo key={index} data={data} />;
+    case 'aboutSectionTwo': return <AboutSectionTwo key={index} data={data} onOpenQuote={onOpenQuote} />;
     case 'servicesSectionTwo': return <ServicesSectionTwo key={index} data={data} />;
     case 'processSectionTwo': return <ProcessSectionTwo key={index} data={data} />;
     case 'projectSliderTwo': return <ProjectSliderTwo key={index} data={data} />;
     case 'trustedPartners': return <TrustedPartners key={index} data={data} />;
-    case 'statsSectionTwo': return <StatsSectionTwo key={index} data={data} />;
+    case 'statsSectionTwo': return <StatsSectionTwo key={index} data={data} onOpenQuote={onOpenQuote} />;
     case 'happySpaces': return <HappySpaces key={index} data={data} />;
     case 'happyCustomers': return <HappyCustomers key={index} data={data} />;
     case 'testimonialsTwo': return <TestimonialsTwo key={index} data={data} />;
-    case 'ctaSectionTwo': return <CtaSectionTwo key={index} data={data} />;
+    case 'ctaSectionTwo': return <CtaSectionTwo key={index} data={data} onOpenQuote={onOpenQuote} />;
     case 'projectsBanner': return <ProjectsHero key={index} {...data} />;
     case 'blogBanner': return <BlogHero key={index} {...data} />;
     case 'richText':
@@ -98,7 +98,7 @@ const BlockMapper = memo(({ block, index }) => {
   }
 });
 
-const PageRenderer = memo(({ blocks }) => {
+const PageRenderer = memo(function PageRenderer({ blocks, onOpenQuote }) {
   if (!blocks || blocks.length === 0) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center">
@@ -112,7 +112,7 @@ const PageRenderer = memo(({ blocks }) => {
   return (
     <div className="animate-in fade-in duration-700">
       {blocks.map((block, index) => (
-        <BlockMapper key={block.id || index} block={block} index={index} />
+        <BlockMapper key={block.id || index} block={block} index={index} onOpenQuote={onOpenQuote} />
       ))}
     </div>
   );

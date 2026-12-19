@@ -73,7 +73,7 @@ const ProjectDetail = () => {
       <ProjectDesignDetails project={project} />
       <ProjectCarousel />
       <ProjectShowcase currentProjectSlug={slug} />
-      <div className="max-lg:[&_section]:py-10 max-lg:[&_h2]:mb-6 max-lg:[&_a]:max-w-full max-lg:[&_a>span]:min-w-0 max-lg:[&_a>span]:break-words max-lg:[&_a>div]:shrink-0">
+      <div className="max-lg:[&_section]:py-10 max-lg:[&_h2]:mb-6 max-lg:[&_a]:max-w-full max-lg:[&_a>span:first-child]:min-w-0 max-lg:[&_a>span:first-child]:break-words">
         <CtaSectionTwo data={ctaData} />
       </div>
     </div>

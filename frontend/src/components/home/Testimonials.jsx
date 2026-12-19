@@ -211,7 +211,7 @@ const Testimonials = ({ data: externalData, compactBottom = false }) => {
     if (testimonialsList.length <= 1 || isPaused) return;
     const interval = setInterval(() => {
       setActiveIdx((prev) => (prev + 1) % testimonialsList.length);
-    }, 5000);
+    }, 3000);
     return () => clearInterval(interval);
   }, [testimonialsList, isPaused]);
 

@@ -22,9 +22,9 @@ const getAssetUrl = (path, fallback) => {
   return `${baseUrl}${path}`;
 };
 
-const AboutSectionTwo = ({ data, onCtaClick }) => {
+const AboutSectionTwo = ({ data, onCtaClick, onOpenQuote }) => {
   const buttonText = data?.buttonText || "Let's Get Started";
-  const linksToContact = isContactCtaLabel(buttonText);
+  const linksToContact = !onOpenQuote && isContactCtaLabel(buttonText);
   const Cta = linksToContact ? Link : 'button';
 
   const resolvedImg1 = data?.image1
@@ -136,7 +136,7 @@ const AboutSectionTwo = ({ data, onCtaClick }) => {
 
             {/* CTA */}
             <Cta
-              {...(linksToContact ? { to: '/contact' } : { type: 'button', onClick: onCtaClick })}
+              {...(linksToContact ? { to: '/contact' } : { type: 'button', onClick: onOpenQuote || onCtaClick })}
               className="
                 group
                 inline-flex
@@ -161,9 +161,9 @@ const AboutSectionTwo = ({ data, onCtaClick }) => {
                 {buttonText}
               </span>
 
-              <div className="w-9 h-9 rounded-full bg-[#ffc300] flex items-center justify-center text-black shadow-sm transition-transform duration-300 group-hover:scale-110">
+              <span className="w-9 h-9 rounded-full bg-[#ffc300] flex items-center justify-center text-black shadow-sm transition-transform duration-300 group-hover:scale-110">
                 <ArrowRight size={18} />
-              </div>
+              </span>
             </Cta>
 
           </div>

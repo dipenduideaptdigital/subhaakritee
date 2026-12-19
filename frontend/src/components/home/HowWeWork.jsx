@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import apiClient from '../../api/client';
 import { isContactCtaLabel } from '../../utils/contactCta';
+import ConsultationAction from '../shared/ConsultationAction';
 
 import hww1 from '../../assets/homepage/hww1.png';
 import hww2 from '../../assets/homepage/hww2.png';
@@ -67,7 +68,7 @@ const useInViewTrigger = (options = {}) => {
   return [ref, inView];
 };
 
-const HowWeWork = ({ data: externalData }) => {
+const HowWeWork = ({ data: externalData, onOpenQuote }) => {
   const [content, setContent] = useState(externalData || null);
   const [stepsList, setStepsList] = useState(defaultStepsData);
   const [cardsRef, cardsInView] = useInViewTrigger();
@@ -122,6 +123,7 @@ const HowWeWork = ({ data: externalData }) => {
   const bottomText = content?.bottomText || "We've Been Working Hard To Impress You.";
   const bottomLinkText = content?.bottomLinkText || "Start Your's Today";
   const bottomLinkUrl = isContactCtaLabel(bottomLinkText) ? '/contact' : (content?.bottomLinkUrl || '#');
+  const bottomLinkClass = 'text-[#ffc300] hover:underline font-bold';
 
   const renderTitle = (titleText) => {
     if (!titleText) return null;
@@ -236,7 +238,12 @@ const HowWeWork = ({ data: externalData }) => {
         {/* Bottom Text */}
         <div className="text-center">
           <p className="text-gray-900 font-medium">
-            {bottomText} <a href={bottomLinkUrl} className="text-[#ffc300] hover:underline font-bold">{bottomLinkText}</a>
+            {bottomText}{' '}
+            {onOpenQuote && (bottomLinkUrl === '#' || bottomLinkUrl === '/contact') ? (
+              <ConsultationAction onOpenQuote={onOpenQuote} className={bottomLinkClass}>{bottomLinkText}</ConsultationAction>
+            ) : (
+              <a href={bottomLinkUrl} className={bottomLinkClass}>{bottomLinkText}</a>
+            )}
           </p>
         </div>
 

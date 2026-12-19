@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowUpRight, ArrowDown } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import ConsultationAction from '../shared/ConsultationAction';
 import apiClient from '../../api/client'; 
 import defaultHeroback from '../../assets/homepage/banner_back.png';
 import defaultHerofront from '../../assets/homepage/banner_front.png';
@@ -14,7 +14,7 @@ const getAssetUrl = (path) => {
   return `${baseUrl}${path}`;
 };
 
-const Hero = ({ data: externalData }) => {
+const Hero = ({ data: externalData, onOpenQuote }) => {
   const [homeData, setHomeData] = useState(externalData || null);
   const [isLoading, setIsLoading] = useState(true);
   const [activeSlide, setActiveSlide] = useState(0);
@@ -179,12 +179,12 @@ const Hero = ({ data: externalData }) => {
                       dangerouslySetInnerHTML={{ __html: slide.data?.subtitle || slide.fallback.subtitle }}
                     />
                     
-                    <Link to="/contact" className="group inline-flex items-center space-x-4 md:space-x-6 rounded-full border border-white/40 hover:border-white transition-all pl-5 md:pl-6 pr-2 py-2 ml-2">
+                    <ConsultationAction onOpenQuote={onOpenQuote} className="group inline-flex items-center space-x-4 md:space-x-6 rounded-full border border-white/40 hover:border-white transition-all pl-5 md:pl-6 pr-2 py-2 ml-2">
                       <span className="text-xs md:text-sm font-medium tracking-wide">{slide.data?.buttonText || slide.fallback.buttonText}</span>
-                      <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-[#ffc300] flex items-center justify-center text-black transition-transform group-hover:scale-105">
+                      <span className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-[#ffc300] flex items-center justify-center text-black transition-transform group-hover:scale-105">
                         <ArrowUpRight className="w-4 h-4 md:w-5 md:h-5" />
-                      </div>
-                    </Link>
+                      </span>
+                    </ConsultationAction>
                   </div>
 
                   {/* CARDS CONTAINER */}
