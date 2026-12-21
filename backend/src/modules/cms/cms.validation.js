@@ -129,6 +129,17 @@ export const panoramasSchema = z.object({
   }),
 });
 
+export const ourClientsSchema = z.object({
+  content: z.object({
+    isVisible: z.boolean().optional(),
+    title: z.string().trim().max(150).optional(),
+    clients: z.array(z.object({
+      name: z.string().trim().max(100).optional(),
+      logo: z.string().trim().max(2048).optional(),
+    })).optional(),
+  }),
+});
+
 // Team Section
 export const teamSchema = z.object({
   content: z.object({

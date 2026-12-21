@@ -309,7 +309,7 @@ const FooterCustomization = ({
                   <button
                     type="button"
                     onClick={() => onAddLink(linksKey)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-2 text-xs font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 transition-colors px-3 py-2 text-xs font-semibold text-white"
                   >
                     <Plus className="h-3.5 w-3.5" /> Add Link
                   </button>

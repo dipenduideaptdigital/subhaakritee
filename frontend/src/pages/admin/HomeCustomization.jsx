@@ -12,6 +12,7 @@ import TeamCustomization from '../../components/admin/TeamCustomization';
 import TestimonialsCustomization from '../../components/admin/TestimonialsCustomization';
 import DynamicBlockEditor from '../../components/admin/DynamicBlockEditor';
 import { happySpacesDefaults, homepageHappySpacesEndpoint } from '../../config/homepageHappySpaces';
+import { homepageOurClientsEndpoint, ourClientsDefaults } from '../../config/homepageOurClients';
 import VideoBannerCustomization from '../../components/admin/VideoBannerCustomization';
 import BlogSectionCustomization from '../../components/admin/BlogSectionCustomization';
 import GalleryCustomization from '../../components/admin/GalleryCustomization';
@@ -35,6 +36,7 @@ const TABS = [
   { key: 'how_we_work', label: 'How We Work', icon: Settings },
   { key: 'our_projects', label: 'Projects', icon: FileText },
   { key: 'panoramas', label: 'Panoramas', icon: ImageIcon },
+  { key: 'our_clients', label: 'Our Clients', icon: User },
   { key: 'team', label: 'Team', icon: User },
   { key: 'testimonials', label: 'Testimonials', icon: User },
   { key: 'happy_spaces', label: 'Happy Spaces', icon: ImageIcon },
@@ -250,6 +252,7 @@ const HomeCustomization = () => {
   });
 
   const [happySpacesData, setHappySpacesData] = useState(null);
+  const [ourClientsData, setOurClientsData] = useState(null);
 
   // 10. Video Banner State
   const [videoBannerData, setVideoBannerData] = useState({
@@ -336,6 +339,7 @@ const HomeCustomization = () => {
         howWeWorkRes,
         ourProjectsRes,
         panoramasRes,
+        ourClientsRes,
         teamRes,
         testimonialsRes,
         happySpacesRes,
@@ -352,6 +356,7 @@ const HomeCustomization = () => {
         apiClient.get('/cms/section/homepage_how_we_work'),
         apiClient.get('/cms/section/homepage_our_projects'),
         apiClient.get('/cms/section/homepage_panoramas'),
+        apiClient.get(homepageOurClientsEndpoint),
         apiClient.get('/cms/section/homepage_team'),
         apiClient.get('/cms/section/homepage_testimonials'),
         apiClient.get(homepageHappySpacesEndpoint),
@@ -467,6 +472,10 @@ const HomeCustomization = () => {
           setPanoramasData(content);
           if (content.image) setPreviewPanoramasView(getAssetUrl(content.image));
         }
+      }
+
+      if (ourClientsRes.status === 'fulfilled' && ourClientsRes.value.data?.success) {
+        setOurClientsData({ ...ourClientsDefaults, ...ourClientsRes.value.data.data.content });
       }
 
       // 8. Team
@@ -1110,7 +1119,8 @@ const HomeCustomization = () => {
   };
 
   
-  const happySpacesUnavailable = activeTab === 'happy_spaces' && happySpacesData === null;
+  const sectionUnavailable = (activeTab === 'happy_spaces' && happySpacesData === null) ||
+    (activeTab === 'our_clients' && ourClientsData === null);
 
   const getVisibilityState = () => {
     switch (activeTab) {
@@ -1121,6 +1131,7 @@ const HomeCustomization = () => {
       case 'how_we_work': return howWeWorkData.isVisible !== false;
       case 'our_projects': return ourProjectsData.isVisible !== false;
       case 'panoramas': return panoramasData.isVisible !== false;
+      case 'our_clients': return ourClientsData?.isVisible !== false;
       case 'team': return teamData.isVisible !== false;
       case 'testimonials': return testimonialsData.isVisible !== false;
       case 'happy_spaces': return happySpacesData?.isVisible !== false;
@@ -1142,6 +1153,7 @@ const HomeCustomization = () => {
       case 'how_we_work': setHowWeWorkData(p => ({...p, isVisible})); break;
       case 'our_projects': setOurProjectsData(p => ({...p, isVisible})); break;
       case 'panoramas': setPanoramasData(p => ({...p, isVisible})); break;
+      case 'our_clients': setOurClientsData(p => ({...p, isVisible})); break;
       case 'team': setTeamData(p => ({...p, isVisible})); break;
       case 'testimonials': setTestimonialsData(p => ({...p, isVisible})); break;
       case 'happy_spaces': setHappySpacesData(p => ({...p, isVisible})); break;
@@ -1153,7 +1165,7 @@ const HomeCustomization = () => {
   };
 
   const handleSave = async () => {
-    if (happySpacesUnavailable) return;
+    if (sectionUnavailable) return;
 
     try {
       setSaving(true);
@@ -1169,6 +1181,7 @@ const HomeCustomization = () => {
       else if (activeTab === 'how_we_work') payload = { content: howWeWorkData };
       else if (activeTab === 'our_projects') payload = { content: ourProjectsData };
       else if (activeTab === 'panoramas') payload = { content: panoramasData };
+      else if (activeTab === 'our_clients') payload = { content: ourClientsData };
       else if (activeTab === 'team') payload = { content: teamData };
       else if (activeTab === 'testimonials') payload = { content: testimonialsData };
       else if (activeTab === 'happy_spaces') payload = { content: happySpacesData };
@@ -1213,8 +1226,8 @@ const HomeCustomization = () => {
         
         <button 
           onClick={handleSave}
-          disabled={saving || happySpacesUnavailable}
-          className="bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-zinc-900 px-6 py-2.5 rounded-xl font-medium tracking-wide flex items-center justify-center gap-2 transition-all shadow-lg shadow-zinc-900/20 dark:shadow-none disabled:opacity-70 text-sm w-full sm:w-auto"
+          disabled={saving || sectionUnavailable}
+          className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-xl font-medium tracking-wide flex items-center justify-center gap-2 transition-all shadow-lg shadow-blue-600/20 dark:shadow-none disabled:opacity-70 text-sm w-full sm:w-auto"
         >
           {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
           {saving ? 'Saving...' : 'Save'}
@@ -1269,11 +1282,11 @@ const HomeCustomization = () => {
                   }}
                   className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all w-full text-left group ${
                     activeTab === tab.key
-                      ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 shadow-md'
+                      ? 'bg-blue-600 text-white shadow-md'
                       : 'hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200'
                   }`}
                 >
-                  <tab.icon className={`w-4 h-4 ${activeTab === tab.key ? 'text-zinc-300 dark:text-zinc-600' : 'text-zinc-500 dark:text-zinc-500 group-hover:text-zinc-700 dark:group-hover:text-zinc-300'}`} />
+                  <tab.icon className={`w-4 h-4 ${activeTab === tab.key ? 'text-white' : 'text-zinc-500 dark:text-zinc-500 group-hover:text-zinc-700 dark:group-hover:text-zinc-300'}`} />
                   <span className="font-medium text-sm">{tab.label}</span>
                   {activeTab === tab.key && (
                     <CheckCircle className="w-4 h-4 text-emerald-400 dark:text-emerald-600 ml-auto" />
@@ -1296,7 +1309,7 @@ const HomeCustomization = () => {
               type="checkbox"
               checked={getVisibilityState()}
               onChange={handleVisibilityToggle}
-              disabled={happySpacesUnavailable}
+              disabled={sectionUnavailable}
               className="sr-only"
             />
             <div className={`block w-12 h-7 rounded-full transition-colors duration-300 ${getVisibilityState() ? 'bg-emerald-500' : 'bg-zinc-300 dark:bg-zinc-700'}`}></div>
@@ -1388,6 +1401,25 @@ const HomeCustomization = () => {
         />
       )}
 
+      {activeTab === 'our_clients' && (
+        ourClientsData ? (
+          <>
+            {!ourClientsData.clients?.some(client => client.logo) && (
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">Add and save at least one logo to show Our Clients on the homepage.</p>
+            )}
+            <DynamicBlockEditor
+              block={{ type: 'ourClients', data: ourClientsData }}
+              index={0}
+              updateBlockData={(_, name, value) => setOurClientsData(prev => ({ ...prev, [name]: value }))}
+            />
+          </>
+        ) : (
+          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+            Could not load Our Clients settings. Refresh the page to try again.
+          </p>
+        )
+      )}
+
       {activeTab === 'team' && (
         <TeamCustomization
           teamData={teamData}
@@ -1468,8 +1500,8 @@ const HomeCustomization = () => {
       <div className="flex justify-start mt-8 pt-4">
         <button 
           onClick={handleSave}
-          disabled={saving || happySpacesUnavailable}
-          className="bg-zinc-900 hover:bg-zinc-800 text-white px-8 py-3 rounded-xl font-medium tracking-wide flex items-center justify-center gap-2 transition-all shadow-lg shadow-zinc-900/20 disabled:opacity-70 text-sm w-full sm:w-auto"
+          disabled={saving || sectionUnavailable}
+          className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-xl font-medium tracking-wide flex items-center justify-center gap-2 transition-all shadow-lg shadow-blue-600/20 disabled:opacity-70 text-sm w-full sm:w-auto"
         >
           {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
           {saving ? 'Saving...' : 'Save'}

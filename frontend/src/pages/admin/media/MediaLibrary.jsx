@@ -255,7 +255,7 @@ const MediaLibrary = () => {
                 </div>
                 <button 
                   onClick={() => copyToClipboard(selectedMedia.url)}
-                  className="w-full py-2.5 bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-zinc-900 rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition-colors"
+                  className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition-colors"
                 >
                   {copied ? <CheckCircle className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
                   {copied ? 'Copied to clipboard!' : 'Copy URL to clipboard'}

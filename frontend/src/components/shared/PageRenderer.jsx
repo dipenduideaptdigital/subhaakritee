@@ -69,7 +69,7 @@ const BlockMapper = memo(function BlockMapper({ block, index, onOpenQuote }) {
     case 'timeline': return <TimelineBlock key={index} {...data} />;
     case 'aboutAwards': return <AboutAwardsBlock key={index} {...data} />;
     case 'aboutGallery': return <AboutGalleryBlock key={index} {...data} />;
-    case 'heroSectionTwo': return <HeroSectionTwo key={index} data={data} />;
+    case 'heroSectionTwo': return <HeroSectionTwo key={index} data={data} onOpenQuote={onOpenQuote} />;
     case 'aboutSectionTwo': return <AboutSectionTwo key={index} data={data} onOpenQuote={onOpenQuote} />;
     case 'servicesSectionTwo': return <ServicesSectionTwo key={index} data={data} />;
     case 'processSectionTwo': return <ProcessSectionTwo key={index} data={data} />;

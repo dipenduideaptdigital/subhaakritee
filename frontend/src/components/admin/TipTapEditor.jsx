@@ -44,7 +44,7 @@ const MenuBar = ({ editor }) => {
   const buttonClass = (isActive) => `
     p-1.5 rounded-lg transition-all duration-200 flex items-center justify-center
     ${isActive 
-      ? 'bg-zinc-800 text-white dark:bg-blue-600 dark:text-white shadow-sm' 
+      ? 'bg-blue-600 text-white shadow-sm'
       : 'text-zinc-600 hover:bg-zinc-200 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-700/70 dark:hover:text-zinc-100'}
   `;
 

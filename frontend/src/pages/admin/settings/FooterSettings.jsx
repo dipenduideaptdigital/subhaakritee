@@ -150,7 +150,7 @@ const FooterSettingsForm = () => {
         <button
           type="submit"
           disabled={!footerData || saving}
-          className="flex items-center gap-2 rounded-xl bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm disabled:opacity-70 dark:bg-zinc-100 dark:text-zinc-900"
+          className="flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 transition-colors px-5 py-2.5 text-sm font-semibold text-white shadow-sm disabled:opacity-70"
         >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
           {saving ? 'Saving...' : 'Save'}

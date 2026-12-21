@@ -12,7 +12,7 @@ const defaultTeamMembers = [
   { id: '05', name: 'Jake Nicholson', role: '3D Visualisation' },
 ];
 
-const Team = ({ data: externalData }) => {
+const Team = ({ data: externalData, compactTopOnMobile = false }) => {
   const [activeMember, setActiveMember] = useState('01');
   const [content, setContent] = useState(externalData || null);
 
@@ -96,7 +96,7 @@ const Team = ({ data: externalData }) => {
         `}
       </style>
 
-      <section className="py-24 bg-white overflow-hidden">
+      <section className={`pb-24 bg-white overflow-hidden ${compactTopOnMobile ? 'pt-8 md:pt-24' : 'pt-24'}`}>
         <div className="container mx-auto px-6 md:px-8 max-w-[1400px]"> 
           
           <div className="flex flex-col md:flex-row justify-between items-start mb-20 gap-8 md:gap-12">

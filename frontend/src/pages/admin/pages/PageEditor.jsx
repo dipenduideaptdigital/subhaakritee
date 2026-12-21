@@ -698,7 +698,7 @@ const PageEditor = () => {
             className={`h-[42px] inline-flex items-center justify-center gap-2 px-6 rounded-xl font-medium transition-colors shadow-sm focus:ring-2 disabled:opacity-70 ${
               isScheduling 
                 ? 'bg-indigo-600 hover:bg-indigo-700 text-white focus:ring-indigo-600/20' 
-                : 'bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20'
+                : 'bg-blue-600 hover:bg-blue-700 text-white focus:ring-blue-600/20'
             }`}
           >
             {saving ? (
@@ -953,7 +953,7 @@ const PageEditor = () => {
           className={`px-8 py-3 rounded-xl font-medium tracking-wide flex items-center justify-center gap-2 transition-all shadow-lg disabled:opacity-70 text-sm w-full sm:w-auto ${
             isScheduling
               ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-600/20'
-              : 'bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-zinc-900 shadow-zinc-900/20 dark:shadow-none'
+              : 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/20 dark:shadow-none'
           }`}
         >
           {saving ? (

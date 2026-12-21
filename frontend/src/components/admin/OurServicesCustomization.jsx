@@ -91,7 +91,7 @@ const OurServicesCustomization = ({
             <button
               type="button"
               onClick={onAddService}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-xl text-xs font-semibold hover:bg-zinc-800 dark:hover:bg-white focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20 transition-colors shadow-sm cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-semibold hover:bg-blue-700 focus:ring-2 focus:ring-blue-600/20 transition-colors shadow-sm cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" /> Add Service
             </button>
