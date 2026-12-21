@@ -221,7 +221,7 @@ const AdminLayout = () => {
         <div className="bg-white dark:bg-zinc-900 p-8 rounded-2xl border border-red-100 dark:border-red-900/30 shadow-sm text-center max-w-md transition-colors duration-300">
           <h2 className="text-xl font-bold text-red-600 dark:text-red-500 mb-2">Access Restricted</h2>
           <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-6">Your staff account is active, but you have 0 functional permissions assigned. Please ask a Super Admin to assign you a role.</p>
-          <button onClick={handleLogout} className="w-full py-2.5 bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-zinc-900 font-bold rounded-xl text-sm transition-colors">
+          <button onClick={handleLogout} className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-sm transition-colors">
             Sign Out
           </button>
         </div>

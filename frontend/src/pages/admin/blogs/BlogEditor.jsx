@@ -281,7 +281,7 @@ const BlogEditor = () => {
                     onClick={() => toggleArrayItem('tagIds', t.id)} 
                     className={`px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer border transition-all ${
                       formData.tagIds.includes(t.id) 
-                        ? 'bg-zinc-800 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-800 dark:border-zinc-100 shadow-md' 
+                        ? 'bg-blue-600 text-white border-blue-600 shadow-md'
                         : 'bg-white dark:bg-zinc-950 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400 dark:hover:border-zinc-500'
                     }`}
                   >

@@ -4,6 +4,8 @@ import { ArrowUp } from 'lucide-react';
 import useScrollAnimation from '../hooks/useScrollAnimation';
 import apiClient from '../api/client';
 import { hasHappySpacesCardContent, homepageHappySpacesEndpoint } from '../config/homepageHappySpaces';
+import { homepageOurClientsEndpoint, ourClientsDefaults } from '../config/homepageOurClients';
+import { resolveAssetUrl } from '../utils/assetResolver';
 import Hero from '../components/home/Hero';
 import Services from '../components/home/Services';
 
@@ -12,6 +14,7 @@ const OurServices = lazy(() => import('../components/home/OurServices'));
 const OurProjects = lazy(() => import('../components/home/OurProjects'));
 const HowWeWork = lazy(() => import('../components/home/HowWeWork'));
 const Panoramas = lazy(() => import('../components/home/Panoramas'));
+const LogoCarousel = lazy(() => import('../components/shared/LogoCarousel'));
 const Team = lazy(() => import('../components/home/Team'));
 const Testimonials = lazy(() => import('../components/home/Testimonials'));
 const HappySpaces = lazy(() => import('../components/landing-design-2/HappySpaces'));
@@ -30,6 +33,7 @@ const Home = () => {
   useScrollAnimation();
   const location = useLocation();
   const [happySpacesData, setHappySpacesData] = useState(null);
+  const [ourClientsData, setOurClientsData] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -39,6 +43,13 @@ const Home = () => {
       })
       .catch(() => {
         if (active) setHappySpacesData({});
+      });
+    apiClient.get(homepageOurClientsEndpoint)
+      .then(({ data }) => {
+        if (active) setOurClientsData(data?.data?.content ?? {});
+      })
+      .catch(error => {
+        if (active) console.error('Failed to load homepage clients:', error);
       });
     return () => { active = false; };
   }, []);
@@ -67,6 +78,14 @@ const Home = () => {
 
   const showHappySpaces = Boolean(happySpacesData && happySpacesData.isVisible !== false &&
     (!Array.isArray(happySpacesData.items) || happySpacesData.items.some(hasHappySpacesCardContent)));
+  const clients = Array.isArray(ourClientsData?.clients) ? ourClientsData.clients : [];
+  const clientLogos = clients
+    .filter(client => client?.logo)
+    .map(client => ({
+      src: resolveAssetUrl(client.logo),
+      alt: client.name ? `${client.name} logo` : 'Client logo',
+    }));
+  const showOurClients = ourClientsData?.isVisible !== false && clientLogos.length > 0;
 
   return (
     <>
@@ -95,7 +114,16 @@ const Home = () => {
           <HappySpaces data={happySpacesData} sectionId="happy-spaces" homepage />
         )}
         <Panoramas />
-        <Team />
+        {showOurClients && (
+          <section id="our-clients" className="bg-white pb-4 md:pb-24">
+            <LogoCarousel
+              className="container mx-auto max-w-[1400px] px-6 md:px-8"
+              title={ourClientsData.title || ourClientsDefaults.title}
+              logos={clientLogos}
+            />
+          </section>
+        )}
+        <Team compactTopOnMobile={showOurClients} />
         <VideoBanner />
         
         <div id="blog">

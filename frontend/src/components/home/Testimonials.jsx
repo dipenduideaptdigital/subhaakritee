@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Star } from 'lucide-react';
 import apiClient from '../../api/client';
 import { resolveAssetUrl } from '../../utils/assetResolver';
+import LogoCarousel from '../shared/LogoCarousel';
 import team from '../../assets/homepage/review.jpg'; 
 import defaultLogo from '../../assets/logos/LOGO.png';
 
@@ -60,9 +61,6 @@ const Testimonials = ({ data: externalData, compactBottom = false }) => {
   const [testimonialsList, setTestimonialsList] = useState([]);
   const [activeIdx, setActiveIdx] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-
-  const [logoIndex, setLogoIndex] = useState(0);
-  const [logoTransition, setLogoTransition] = useState(true);
 
   useEffect(() => {
     if (externalData) {
@@ -215,31 +213,6 @@ const Testimonials = ({ data: externalData, compactBottom = false }) => {
     return () => clearInterval(interval);
   }, [testimonialsList, isPaused]);
 
-  useEffect(() => {
-    if (!testimonialsList.length) return;
-
-    const logoInterval = setInterval(() => {
-      setLogoIndex(prev => prev + 1);
-    }, 2000);
-    return () => clearInterval(logoInterval);
-  }, [testimonialsList.length]);
-
-  const handleLogoTransitionEnd = () => {
-    if (logoIndex >= 5) {
-      setLogoTransition(false);
-      setLogoIndex(0);
-    }
-  };
-
-  useEffect(() => {
-    if (!logoTransition) {
-      const frameId = requestAnimationFrame(() => {
-        setLogoTransition(true);
-      });
-      return () => cancelAnimationFrame(frameId);
-    }
-  }, [logoTransition]);
-
   if (!testimonialsList.length || testimonialsList[0].isVisible === false) return null;
 
   const visibleIndex = Math.min(activeIdx, testimonialsList.length - 1);
@@ -257,8 +230,11 @@ const Testimonials = ({ data: externalData, compactBottom = false }) => {
   const bottomText = activeSlide.bottomText || "Our Website [75000+] VIP Customer";
 
   const rawLogos = (Array.isArray(activeSlide.logos) && activeSlide.logos.length > 0) ? activeSlide.logos : defaultLogos;
-  const activeLogos = [...rawLogos, '', '', '', '', ''].slice(0, 5); 
-  const trackLogos = [...activeLogos, ...activeLogos];
+  const activeLogos = [...rawLogos, ...defaultLogos].slice(0, 5).map(logo => ({
+    src: logo && (logo.startsWith('/') || logo.startsWith('http')) ? resolveAssetUrl(logo) : defaultLogo,
+    alt: 'Client Partner Logo',
+    fallbackSrc: defaultLogo,
+  }));
 
   const renderTitle = (titleText) => {
     if (!titleText) return null;
@@ -410,48 +386,13 @@ const Testimonials = ({ data: externalData, compactBottom = false }) => {
           </div>
         </div>
 
-        {/* Bottom Section - Logos Auto Slider */}
-        <div className="pt-8 opal-move-up">
-          <div className="flex items-center justify-center gap-3 mb-6 sm:gap-6 sm:mb-10">
-            <div className="h-px min-w-4 bg-gray-200 flex-grow max-w-[200px] lg:max-w-[400px]"></div>
-            <h3 className="min-w-0 text-center text-lg sm:text-xl md:text-2xl font-bold text-gray-900 [overflow-wrap:anywhere]">
-              {renderTitle(bottomText)}
-            </h3>
-            <div className="h-px min-w-4 bg-gray-200 flex-grow max-w-[200px] lg:max-w-[400px]"></div>
-          </div>
-
-          <div className={`w-full overflow-hidden px-2 sm:px-4 md:px-8 ${compactBottom ? '' : 'pb-4'}`}>
-            <div 
-              className="flex w-full [--logo-step:calc(100%/3)] sm:[--logo-step:25%] lg:[--logo-step:20%]"
-              style={{
-                transform: `translateX(calc(-${logoIndex} * var(--logo-step)))`,
-                transition: logoTransition ? 'transform 0.5s ease-in-out' : 'none'
-              }}
-              onTransitionEnd={handleLogoTransitionEnd}
-            >
-              {trackLogos.map((logo, index) => {
-                const isUrl = logo && (logo.startsWith('/') || logo.startsWith('http'));
-                const logoUrl = isUrl ? resolveAssetUrl(logo) : defaultLogo;
-                
-                return (
-                  <div key={index} className="w-[var(--logo-step)] shrink-0 flex justify-center items-center px-2 md:px-4">
-                    <img 
-                      src={logoUrl}
-                      alt={`Client Partner Logo`}
-                      className="h-10 md:h-14 lg:h-16 w-auto object-contain"
-                      onError={(e) => {
-                        if (!e.currentTarget.src.includes('logo2.svg')) {
-                          e.currentTarget.src = defaultLogo;
-                        }
-                      }}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-        </div>
+        <LogoCarousel
+          className="pt-8 opal-move-up"
+          headingTag="h3"
+          title={renderTitle(bottomText)}
+          logos={activeLogos}
+          compactBottom={compactBottom}
+        />
       </div>
     </section>
   );

@@ -16,6 +16,7 @@ import CtaCustomization from './CtaCustomization';
 import { Type, Trash, Plus, ChevronDown, ChevronUp, Edit2 } from 'lucide-react';
 import TipTapEditor from './TipTapEditor';
 import ImageField from './ImageField';
+import { ourClientsDefaults } from '../../config/homepageOurClients';
 
 const getAssetUrl = (path) => {
   if (!path) return '';
@@ -211,7 +212,7 @@ const DynamicBlockEditor = ({ block, index, updateBlockData }) => {
                   }}
                   className="w-full py-2.5 border border-dashed border-zinc-300 dark:border-indigo-500/40 rounded-lg text-sm text-zinc-600 dark:text-indigo-400 hover:bg-zinc-100 dark:hover:bg-indigo-500/10 flex items-center justify-center gap-2 transition-colors font-medium"
                 >
-                  <Plus className="w-4 h-4" /> Add Item
+                  <Plus className="w-4 h-4" /> {field.addLabel || 'Add Item'}
                 </button>
               </div>
             ) : field.type === 'arrayString' ? (
@@ -352,6 +353,17 @@ const DynamicBlockEditor = ({ block, index, updateBlockData }) => {
             { name: 'image', type: 'image' }
           ]
         }
+      ]);
+    case 'ourClients':
+      return renderGenericFields([
+        { name: 'title', type: 'text', defaultValue: ourClientsDefaults.title, placeholder: ourClientsDefaults.title },
+        {
+          name: 'clients', type: 'array', addLabel: 'Add Client', defaultItem: { name: '', logo: '' },
+          itemFields: [
+            { name: 'name', type: 'text', placeholder: 'Client name' },
+            { name: 'logo', type: 'image' },
+          ],
+        },
       ]);
     case 'trustedPartners':
       return renderGenericFields([

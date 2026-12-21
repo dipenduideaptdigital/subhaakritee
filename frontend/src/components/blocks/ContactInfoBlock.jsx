@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronRight, ChevronDown, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
+import { ChevronRight, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
 import { useGoogleReCaptcha } from 'react-google-recaptcha-v3';
 import apiClient from '../../api/client';
 import { resolveAssetUrl } from '../../utils/assetResolver';
@@ -220,14 +220,9 @@ const ContactInfoBlock = ({
 
               <div className="flex flex-col text-left">
                 <label className="text-sm font-medium text-gray-700 mb-2">Contact No.</label>
-                <div className="relative flex items-center">
-                  <input type="tel" name="contactNo" value={formData.contactNo} onChange={handleChange} placeholder="No." required disabled={status.loading}
-                    className="w-full bg-white text-gray-900 px-5 border border-gray-300 outline-none placeholder:text-gray-400 placeholder:font-light focus:border-[#ffc300] transition-colors text-sm appearance-none disabled:opacity-50 pr-12" 
-                    style={{ height: '48.4px', borderRadius: '20px' }} />
-                  <div className="absolute right-5 pointer-events-none text-gray-500 flex items-center">
-                    <ChevronDown className="w-5 h-5 text-gray-400" />
-                  </div>
-                </div>
+                <input type="tel" name="contactNo" value={formData.contactNo} onChange={handleChange} placeholder="No." required disabled={status.loading}
+                  className="w-full bg-white text-gray-900 px-5 border border-gray-300 outline-none placeholder:text-gray-400 placeholder:font-light focus:border-[#ffc300] transition-colors text-sm appearance-none disabled:opacity-50"
+                  style={{ height: '48.4px', borderRadius: '20px' }} />
               </div>
 
               <div className="flex flex-col text-left">

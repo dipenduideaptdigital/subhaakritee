@@ -3,6 +3,7 @@ import { ArrowDown } from 'lucide-react';
 import defaultBg from '../../assets/homepage/landing_page.png';
 import { renderTitle } from '../../utils/titleRenderer';
 import { isContactCtaLabel } from '../../utils/contactCta';
+import ConsultationAction from '../shared/ConsultationAction';
 
 const getAssetUrl = (path) => {
   if (!path) return '';
@@ -28,7 +29,7 @@ const getStartProjectHref = (value) => {
   }
 };
 
-const HeroSectionTwo = ({ data, onScrollDown }) => {
+const HeroSectionTwo = ({ data, onScrollDown, onOpenQuote }) => {
   const bgImage = data?.backgroundImage ? getAssetUrl(data.backgroundImage) : defaultBg;
   const buttonText = (typeof data?.startProjectText === 'string' && data.startProjectText.trim()) || 'Start Project';
   const savedHref = getStartProjectHref(data?.startProjectLink);
@@ -83,7 +84,11 @@ const HeroSectionTwo = ({ data, onScrollDown }) => {
           
           {/* Start Project Circle Button */}
           <div className="relative z-20">
-            <a className={buttonClass} href={buttonHref}>{buttonLabel}</a>
+            {onOpenQuote ? (
+              <ConsultationAction className={buttonClass} onOpenQuote={onOpenQuote}>{buttonLabel}</ConsultationAction>
+            ) : (
+              <a className={buttonClass} href={buttonHref}>{buttonLabel}</a>
+            )}
           </div>
 
               {/* Watermark placeholder */}
