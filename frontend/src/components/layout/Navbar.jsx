@@ -3,7 +3,7 @@ import { ChevronDown, Phone } from 'lucide-react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { pagesApi } from '../../api/pages';
 import useHeaderSettings from '../../hooks/useHeaderSettings';
-import { isContactCtaLabel } from '../../utils/contactCta';
+import { isContactCtaLabel, openConsultationModal } from '../../utils/contactCta';
 import { HeaderLogo, HeaderMobileMenu } from './HeaderControls';
 
 const menuPaths = {
@@ -40,7 +40,7 @@ function HeaderQuote({ label, className, onClose }) {
 
   const openQuote = () => {
     onClose?.();
-    window.dispatchEvent(new Event('open-consultation-modal'));
+    openConsultationModal();
   };
 
   return <button type="button" onClick={openQuote} className={className}>{label}</button>;

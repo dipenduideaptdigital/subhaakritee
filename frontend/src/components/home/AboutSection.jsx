@@ -6,7 +6,7 @@ import tick from "../../assets/logos/tick2.png";
 import apiClient from '../../api/client';
 import { isContactCtaLabel } from '../../utils/contactCta';
 
-const AboutSection = ({ data: externalData }) => {
+const AboutSection = ({ data: externalData, onOpenQuote }) => {
   const [content, setContent] = useState(externalData || null);
   const [aboutImage, setAboutImage] = useState(about_img);
   const [isArrowClicked, setIsArrowClicked] = useState(false);
@@ -123,16 +123,23 @@ const AboutSection = ({ data: externalData }) => {
 
             {/* CTA Button */}
             <button
+              type="button"
               onClick={() => {
+                const isContactCta = isContactCtaLabel(buttonText);
+                if (isContactCta && onOpenQuote) {
+                  onOpenQuote();
+                  return;
+                }
+
                 setIsArrowClicked(true);
-                setTimeout(() => navigate(isContactCtaLabel(buttonText) ? '/contact' : '/about'), 300);
+                setTimeout(() => navigate(isContactCta ? '/contact' : '/about'), 300);
               }}
               className="group inline-flex items-center space-x-6 rounded-full border border-gray-500 hover:border-white transition-all pl-6 pr-2 py-2"
             >
               <span className="text-sm font-medium tracking-wide">{buttonText}</span>
-              <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-black transition-transform group-hover:scale-105 shadow-lg">
+              <span className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-black transition-transform group-hover:scale-105 shadow-lg">
                 {isArrowClicked ? <ArrowRight className="w-5 h-5" /> : <ArrowUpRight className="w-5 h-5" />}
-              </div>
+              </span>
             </button>
           </div>
 

@@ -5,6 +5,8 @@ import apiClient from '../api/client';
 import { ArrowLeft } from 'lucide-react';
 import useScrollAnimation from '../hooks/useScrollAnimation';
 import PageRenderer from '../components/shared/PageRenderer';
+import { getCmsPageType } from '../utils/cmsPageType';
+import { openConsultationModal } from '../utils/contactCta';
 import SEOHead from '../components/shared/SEOHead'; 
 
 const getAssetUrl = (path) => {
@@ -17,6 +19,32 @@ const getAssetUrl = (path) => {
   const safePath = path.startsWith('/') ? path : `/${path}`;
   return `${baseUrl}${safePath}`;
 };
+
+const getStatsDescriptionText = (description) => {
+  if (typeof description !== 'string' || !/<[a-z][^>]*>/i.test(description)) return description;
+
+  const template = document.createElement('template');
+  template.innerHTML = description;
+  const content = template.content;
+  content.querySelectorAll('script, style, template').forEach(node => node.remove());
+  content.querySelectorAll('p, div, li, br, h1, h2, h3, h4, h5, h6').forEach(node => node.after(' '));
+  return content.textContent.replace(/\s+/g, ' ').trim();
+};
+
+const getPublishedPageBlocks = (blocks) => blocks?.map(block => {
+  if (block.type !== 'statsSectionTwo' || !Array.isArray(block.data?.stats)) return block;
+
+  return {
+    ...block,
+    data: {
+      ...block.data,
+      stats: block.data.stats.map(stat => ({
+        ...stat,
+        description: getStatsDescriptionText(stat.description),
+      })),
+    },
+  };
+});
 
 const DynamicPage = () => {
   const location = useLocation();
@@ -135,7 +163,10 @@ const DynamicPage = () => {
   return (
     <>
       <SEOHead data={page} type="page" />
-      <PageRenderer blocks={page.content?.blocks} />
+      <PageRenderer
+        blocks={getPublishedPageBlocks(page.content?.blocks)}
+        onOpenQuote={getCmsPageType(page) === 'landing' ? openConsultationModal : undefined}
+      />
     </>
   );
 };

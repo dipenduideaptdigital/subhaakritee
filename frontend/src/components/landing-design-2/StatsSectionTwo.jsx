@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { renderTitle } from '../../utils/titleRenderer';
+import ConsultationAction from '../shared/ConsultationAction';
 import defaultBg from '../../assets/homepage/banner_back.png';
 
 const getAssetUrl = (path) => {
@@ -13,7 +13,7 @@ const getAssetUrl = (path) => {
   return `${baseUrl}${path}`;
 };
 
-const StatsSectionTwo = ({ data }) => {
+const StatsSectionTwo = ({ data, onOpenQuote }) => {
   const bgImage = data?.backgroundImage ? getAssetUrl(data.backgroundImage) : defaultBg;
 
   const stats = data?.stats || [
@@ -68,15 +68,15 @@ const StatsSectionTwo = ({ data }) => {
 
         {/* Bottom CTA Button */}
         <div className="flex items-start">
-          <Link
-            to="/contact"
+          <ConsultationAction
+            onOpenQuote={onOpenQuote}
             className="group inline-flex items-center space-x-4 pl-6 pr-2 py-2 border border-white/30 hover:border-white rounded-full text-xs md:text-sm font-semibold text-white bg-white/5 backdrop-blur-sm hover:bg-white/10 transition-all duration-300 shadow-xl"
           >
             <span>{data?.buttonText || "BOOK A FREE CONSULTATION"}</span>
-            <div className="w-8 h-8 rounded-full bg-[#ffc300] flex items-center justify-center text-black transition-transform group-hover:scale-110">
+            <span className="w-8 h-8 rounded-full bg-[#ffc300] flex items-center justify-center text-black transition-transform group-hover:scale-110">
               <ArrowUpRight className="w-4.5 h-4.5" />
-            </div>
-          </Link>
+            </span>
+          </ConsultationAction>
         </div>
 
       </div>
