@@ -12,6 +12,17 @@ export const upsertSetting = async (key, value, actorUserId = null) => {
       where: { key },
     });
 
+    if (key === "homepage_footer") {
+      await tx.setting.upsert({
+        where: { key: "landing_footer" },
+        update: {},
+        create: {
+          key: "landing_footer",
+          value: existingSetting?.value ?? { content: {} },
+        },
+      });
+    }
+
     if (existingSetting) {
       await tx.settingRevision.create({
         data: {

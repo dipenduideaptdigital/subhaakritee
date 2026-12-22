@@ -150,6 +150,8 @@ function App() {
             <Route element={<LandingLayout />}>
               <Route path="/hero-preview" element={<LandingReference />} />
               <Route path="/hero-preview-2" element={<LandingReference2 />} />
+            </Route>
+            <Route element={<LandingLayout resolveFooter />}>
               <Route path="/preview/:token" element={<PreviewPage />} /> 
             </Route>
 
@@ -165,7 +167,10 @@ function App() {
               <Route path="/services" element={<ServicePage />} />
               <Route path="/services/:slug" element={<ServicePage />} />
               
-              {/* Dynamic Pages Catch-All */}
+            </Route>
+
+            {/* Dynamic Pages Catch-All: identify footer after loading CMS page */}
+            <Route element={<MainLayout resolveFooter />}>
               <Route path="/*" element={<DynamicPage />} />
             </Route>
             

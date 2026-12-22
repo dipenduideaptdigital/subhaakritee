@@ -5,6 +5,7 @@ import useScrollAnimation from '../hooks/useScrollAnimation';
 import BlogDetailHero from '../components/blog/BlogDetailHero';
 import BlogBlockParser from '../components/blog/BlogBlockParser';
 import BlogSidebar from '../components/blog/BlogSidebar';
+import BlogCommentSection from '../components/blog/BlogCommentSection';
 import CallToAction from '../components/shared/CallToAction';
 import SEOHead from '../components/shared/SEOHead';
 
@@ -134,6 +135,7 @@ const BlogDetail = () => {
 
         </div>
       </div>
+      {blog.commentsEnabled === true && <BlogCommentSection key={blog.id} slug={blog.slug} />}
       <CallToAction />
     </div>
   );

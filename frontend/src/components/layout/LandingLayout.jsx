@@ -1,12 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import LandingNavbar from './LandingNavbar';
 import Footer from './Footer';
 import GetInTouch from '../landing/GetInTouch';
 import WhatsAppButton from '../shared/WhatsAppButton';
 
-const LandingLayout = () => {
+const LandingLayout = ({ resolveFooter = false }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const location = useLocation();
+  const [pageFooter, setPageFooter] = useState(null);
+  const footerScope = resolveFooter
+    ? (pageFooter?.locationKey === location.key ? pageFooter.scope : null)
+    : 'landing';
 
   useEffect(() => {
     const handleOpenModal = () => setIsModalOpen(true);
@@ -25,9 +30,9 @@ const LandingLayout = () => {
     <div className="font-sans antialiased text-gray-900 bg-white min-h-screen flex flex-col relative overflow-x-hidden">
       <LandingNavbar />
       <main className="flex-grow">
-        <Outlet />
+        <Outlet context={setPageFooter} />
       </main>
-      <Footer />
+      {footerScope && <Footer key={footerScope} scope={footerScope} />}
 
       {/* WhatsApp Floating Button */}
       <WhatsAppButton />

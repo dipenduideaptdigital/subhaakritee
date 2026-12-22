@@ -8,6 +8,7 @@ import DynamicBlockEditor from '../../../components/admin/DynamicBlockEditor';
 import Can from '../../../components/shared/Can';
 import PreviewManager from '../../../components/admin/PreviewManager';
 import MediaPickerModal from '../../../components/admin/MediaPickerModal';
+import BlogCommentModeration from '../../../components/admin/BlogCommentModeration';
 
 const BlogEditor = () => {
   const { id } = useParams();
@@ -36,7 +37,7 @@ const BlogEditor = () => {
   const [formData, setFormData] = useState({
     title: '', slug: '', excerpt: '', status: 'DRAFT', publishedAt: '',
     categoryIds: [], tagIds: [], featuredImageId: null, content: { blocks: [] },
-    isFeatured: false,
+    isFeatured: false, commentsEnabled: true,
     metaTitle: '', metaDescription: '', metaKeywords: '',
     includeInSitemap: true, noIndex: false, noFollow: false, 
     canonicalUrl: '', ogTitle: '', ogDescription: '', ogImageId: null
@@ -66,6 +67,7 @@ const BlogEditor = () => {
         categoryIds: data.categories.map(c => c.id),
         tagIds: data.tags.map(t => t.id),
         publishedAt: data.publishedAt ? new Date(data.publishedAt).toISOString().slice(0, 16) : '',
+        commentsEnabled: data.commentsEnabled ?? true,
         includeInSitemap: data.includeInSitemap ?? true,
         noIndex: data.noIndex ?? false,
         noFollow: data.noFollow ?? false,
@@ -158,6 +160,19 @@ const BlogEditor = () => {
           </button>
         </div>
       </div>
+
+      {isEditMode && (
+        <Can
+          permission="blog.edit"
+          fallback={
+            <div className="border border-zinc-200 dark:border-zinc-800 rounded-md p-4 text-sm text-zinc-500">
+              You do not have permission to moderate comments.
+            </div>
+          }
+        >
+          <BlogCommentModeration key={id} blogId={id} />
+        </Can>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Column */}
@@ -292,6 +307,27 @@ const BlogEditor = () => {
             </div>
           </div>
 
+          <section className="border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 rounded-md">
+            <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Comments &amp; reviews</h2>
+            <label className="flex items-start justify-between gap-4 mt-4 cursor-pointer">
+              <span>
+                <span className="block text-sm font-medium text-zinc-800 dark:text-zinc-200">Show on this blog</span>
+                <span className="block text-xs leading-5 text-zinc-500 dark:text-zinc-400 mt-1">
+                  Guests can leave feedback when enabled. Turning this off hides the section without deleting comments.
+                </span>
+              </span>
+              <input
+                type="checkbox"
+                checked={formData.commentsEnabled === true}
+                onChange={e => setFormData(p => ({ ...p, commentsEnabled: e.target.checked }))}
+                className="peer sr-only"
+                aria-label="Show comments and reviews on this blog"
+              />
+              <span aria-hidden="true" className="relative shrink-0 w-10 h-6 rounded-full bg-zinc-300 dark:bg-zinc-700 peer-checked:bg-blue-600 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 peer-focus-visible:ring-offset-2 dark:peer-focus-visible:ring-offset-zinc-900 transition-colors after:absolute after:top-1 after:left-1 after:w-4 after:h-4 after:bg-white after:rounded-full after:transition-transform peer-checked:after:translate-x-4" />
+            </label>
+            
+          </section>
+
           {/* SEO ENGINE BLOCK */}
           <div className="bg-white dark:bg-zinc-900 p-6 rounded-2xl shadow-sm border border-zinc-100 dark:border-zinc-800 space-y-6 transition-colors duration-300">
             <h2 className="text-lg font-bold border-b border-zinc-100 dark:border-zinc-800 pb-2 flex items-center gap-2 text-zinc-900 dark:text-zinc-100">
@@ -389,6 +425,7 @@ const BlogEditor = () => {
           {saving ? 'Saving...' : 'Save Post'}
         </button>
       </div>
+     
       <MediaPickerModal 
         isOpen={isMediaModalOpen} 
         onClose={() => setIsMediaModalOpen(false)} 

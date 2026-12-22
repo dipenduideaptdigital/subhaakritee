@@ -48,6 +48,7 @@ export const createBlogSchema = z.object({
   content: blogContentSchema,
   status: z.enum(["DRAFT", "PUBLISHED", "SCHEDULED"]).default("DRAFT").optional(),
   isFeatured: z.boolean().default(false).optional(),
+  commentsEnabled: z.boolean().optional(),
   categoryIds: z.array(z.string().cuid()).default([]).optional(),
   tagIds: z.array(z.string().cuid()).default([]).optional(),
   featuredImageId: z.string().cuid().optional().nullable(),

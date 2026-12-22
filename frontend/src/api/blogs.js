@@ -1,6 +1,27 @@
 import apiClient from './client';
 
 export const blogsApi = {
+  getPublicComments: async (slug, params = {}) => {
+    const response = await apiClient.get(`/blogs/${encodeURIComponent(slug)}/comments`, { params });
+    return response.data;
+  },
+  submitComment: async (slug, payload) => {
+    const response = await apiClient.post(`/blogs/${encodeURIComponent(slug)}/comments`, payload);
+    return response.data;
+  },
+  getAdminComments: async (id, params = {}) => {
+    const response = await apiClient.get(`/admin/blogs/${id}/comments`, { params });
+    return response.data;
+  },
+  moderateComment: async (id, commentId, status) => {
+    const response = await apiClient.patch(`/admin/blogs/${id}/comments/${commentId}`, { status });
+    return response.data;
+  },
+  deleteComment: async (id, commentId) => {
+    const response = await apiClient.delete(`/admin/blogs/${id}/comments/${commentId}`);
+    return response.data;
+  },
+
   getPublicBlogs: async (params = {}) => {
     const response = await apiClient.get('/blogs', { params });
     return response.data;

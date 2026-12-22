@@ -7,9 +7,13 @@ import WhatsAppButton from '../shared/WhatsAppButton';
 import { ArrowUp } from 'lucide-react';
 import apiClient from '../../api/client';
 
-const MainLayout = () => {
+const MainLayout = ({ resolveFooter = false }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const location = useLocation();
+  const [pageFooter, setPageFooter] = useState(null);
+  const footerScope = resolveFooter
+    ? (pageFooter?.locationKey === location.key ? pageFooter.scope : null)
+    : 'normal';
   const [showTopBtn, setShowTopBtn] = useState(false);
   const [isBackToTopEnabled, setIsBackToTopEnabled] = useState(true);
 
@@ -75,9 +79,9 @@ const MainLayout = () => {
     <div className="font-sans antialiased text-gray-900 bg-white min-h-screen flex flex-col overflow-x-hidden relative">
       <Navbar />
       <main className="flex-grow">
-        <Outlet />
+        <Outlet context={setPageFooter} />
       </main>
-      <Footer />
+      {footerScope && <Footer key={footerScope} scope={footerScope} />}
 
       {/* WhatsApp Floating Button */}
       <WhatsAppButton aboveBackToTop />

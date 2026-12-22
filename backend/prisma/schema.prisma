@@ -28,6 +28,12 @@ enum BlogStatus {
   SCHEDULED
 }
 
+enum BlogCommentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 enum ContactStatus {
   NEW
   IN_PROGRESS
@@ -348,6 +354,7 @@ model Blog {
   content         Json              
   status          BlogStatus         @default(DRAFT)
   
+  commentsEnabled Boolean            @default(true)
   isFeatured      Boolean            @default(false)
   viewCount       Int                @default(0)
   readingTime     Int                @default(1) 
@@ -382,6 +389,7 @@ model Blog {
   previewTokens   BlogPreviewToken[]
   viewLogs        BlogViewLog[]
   slugHistories   BlogSlugHistory[]
+  comments        BlogComment[]
 
   @@index([status])
   @@index([slug])
@@ -390,6 +398,21 @@ model Blog {
   @@index([deletedAt])
   @@index([includeInSitemap])
   @@map("blogs")
+}
+
+model BlogComment {
+  id        String            @id @default(cuid())
+  blogId    String
+  blog      Blog              @relation(fields: [blogId], references: [id], onDelete: Cascade)
+  name      String            @db.VarChar(100)
+  message   String            @db.Text
+  rating    Int?
+  status    BlogCommentStatus @default(PENDING)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@index([blogId, status, createdAt, id])
+  @@map("blog_comments")
 }
 
 model BlogCategory {

@@ -4,6 +4,8 @@ import { authorizeSystemRoles } from "../../shared/middlewares/authorize.middlew
 import { requirePermission } from "../../shared/middlewares/permission.middleware.js"; 
 import { validate } from "../../shared/middlewares/validate.middleware.js";
 import * as controller from "./blogs.controller.js";
+import * as commentsController from "./blogComments.controller.js";
+import { adminBlogCommentQuerySchema, blogCommentParamSchema, moderateBlogCommentSchema } from "./blogComments.validation.js";
 import {
   createBlogSchema,
   updateBlogSchema,
@@ -37,6 +39,11 @@ router.get("/", requirePermission("blog.view"), validate(blogQuerySchema, "query
 router.get("/:id/preview-link", requirePermission("blog.preview"), validate(blogParamSchema, "params"), controller.getBlogPreviewStatusController);
 router.post("/:id/preview-link", requirePermission("blog.preview"), validate(blogParamSchema, "params"), controller.generateBlogPreviewLinkController);
 router.delete("/:id/preview-link", requirePermission("blog.preview"), validate(blogParamSchema, "params"), controller.revokeBlogPreviewLinkController);
+
+// Blog editors can moderate feedback on individual articles.
+router.get("/:id/comments", requirePermission("blog.edit"), validate(blogParamSchema, "params"), validate(adminBlogCommentQuerySchema, "query"), commentsController.listAdminComments);
+router.patch("/:id/comments/:commentId", requirePermission("blog.edit"), validate(blogCommentParamSchema, "params"), validate(moderateBlogCommentSchema, "body"), commentsController.moderateComment);
+router.delete("/:id/comments/:commentId", requirePermission("blog.edit"), validate(blogCommentParamSchema, "params"), commentsController.deleteComment);
 
 // Standard CRUD endpoints secured
 router.get("/:id", requirePermission("blog.view"), validate(blogParamSchema, "params"), controller.getAdminBlogByIdController);

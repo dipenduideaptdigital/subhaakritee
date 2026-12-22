@@ -22,22 +22,26 @@ const defaultSupportLinks = [
   { label: "Support Center", url: "/support" }
 ];
 
-const Footer = () => {
+const Footer = ({ scope = 'normal' }) => {
   const [footerData, setFooterData] = useState(null);
+  const footerKey = scope === 'landing' ? 'landing_footer' : 'homepage_footer';
 
   useEffect(() => {
+    let active = true;
+    setFooterData(null);
     const fetchFooter = async () => {
       try {
-        const res = await apiClient.get('/cms/section/homepage_footer');
-        if (res.data?.success && res.data?.data?.content) {
+        const res = await apiClient.get(`/cms/section/${footerKey}`);
+        if (active && res.data?.success && res.data?.data?.content) {
           setFooterData(res.data.data.content);
         }
       } catch (error) {
-        console.error('Failed to fetch footer settings:', error);
+        if (active) console.error('Failed to fetch footer settings:', error);
       }
     };
     fetchFooter();
-  }, []);
+    return () => { active = false; };
+  }, [footerKey]);
 
   const description = footerData?.description || "We transform your vision into beautifully crafted spaces.";
   const address = footerData?.address || "Office: AG 40 , Sector II, Salt Lake City,\nKolkata: 700091";

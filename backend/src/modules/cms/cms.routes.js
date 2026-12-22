@@ -16,6 +16,9 @@ router.put(
   "/section/:sectionKey",
   (req, res, next) => {
     if (req.params.sectionKey === "global_header") return requireSettingsPermission(req, res, next);
+    if (["homepage_footer", "landing_footer"].includes(req.params.sectionKey)) {
+      return requirePermission("page.edit")(req, res, next);
+    }
     next();
   },
   dynamicCmsValidator,

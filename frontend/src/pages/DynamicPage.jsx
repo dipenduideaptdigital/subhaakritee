@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useLocation, Link, useNavigate } from 'react-router-dom';
+import { useLocation, Link, useNavigate, useOutletContext } from 'react-router-dom';
 import { pagesApi } from '../api/pages';
 import apiClient from '../api/client';
 import { ArrowLeft } from 'lucide-react';
@@ -49,6 +49,7 @@ const getPublishedPageBlocks = (blocks) => blocks?.map(block => {
 const DynamicPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const setPageFooter = useOutletContext();
   const currentPath = location.pathname; 
   
   const [page, setPage] = useState(null);
@@ -58,32 +59,41 @@ const DynamicPage = () => {
 
   useScrollAnimation();
 
-  // Fetch Page Data
   useEffect(() => {
+    let active = true;
     const fetchPage = async () => {
       try {
         setLoading(true);
         setError(null);
-        
+
         const response = await pagesApi.getPublicPageBySlug(currentPath);
-        setPage(response.data);
-        
+        if (!active) return;
+
+        const pageData = response.data;
+        setPage(pageData);
+        setPageFooter?.({
+          locationKey: location.key,
+          scope: pageData && getCmsPageType(pageData) === 'landing' ? 'landing' : 'normal'
+        });
       } catch (err) {
+        if (!active) return;
         console.error('Failed to load page:', err);
-        
+
         if (err.response?.status === 301 && err.response?.data?.data?.redirect) {
           navigate(err.response.data.data.newUrl, { replace: true });
           return;
         }
 
         setError(err.response?.status === 404 ? 'not-found' : 'error');
+        setPageFooter?.({ locationKey: location.key, scope: 'normal' });
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
     fetchPage();
-  }, [currentPath, navigate]); 
+    return () => { active = false; };
+  }, [currentPath, location.key, navigate, setPageFooter]); 
 
   useEffect(() => {
     if (error === 'not-found') {

@@ -42,6 +42,7 @@ export const CMS_REGISTRY = {
   "homepage_general": generalSettingsSchema,
   "global_header": headerSettingsSchema,
   "homepage_footer": footerSchema,
+  "landing_footer": footerSchema,
   "cms_settings": cmsSettingsSchema,
   "whatsapp_settings": whatsappSettingsSchema,
   "global_general_settings": globalGeneralSettingsSchema

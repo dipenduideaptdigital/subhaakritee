@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link, useSearchParams } from 'react-router-dom';
+import { useParams, Link, useSearchParams, useLocation, useOutletContext } from 'react-router-dom';
+import { getCmsPageType } from '../utils/cmsPageType';
 import { pagesApi } from '../api/pages';
 import { blogsApi } from '../api/blogs';
 import { ShieldAlert, AlertTriangle, Clock, Lock, ServerCrash } from 'lucide-react';
@@ -11,6 +12,8 @@ import BlogBlockParser from '../components/blog/BlogBlockParser';
 const PreviewPage = () => {
   const { token } = useParams();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const setPageFooter = useOutletContext();
   const previewType = searchParams.get('type'); 
   
   const [data, setData] = useState(null);
@@ -46,6 +49,7 @@ const PreviewPage = () => {
   }, []);
 
   useEffect(() => {
+    let active = true;
     const fetchPreview = async () => {
       try {
         setLoading(true);
@@ -56,6 +60,7 @@ const PreviewPage = () => {
           ? await blogsApi.resolvePublicBlogPreview(token)
           : await pagesApi.getPreviewPageData(token);
           
+        if (!active) return;
         const normalizedData = isBlog ? {
           isBlog: true,
           title: res.data.blog.title,
@@ -69,18 +74,25 @@ const PreviewPage = () => {
         };
 
         setData(normalizedData);
+        setPageFooter?.({
+          locationKey: location.key,
+          scope: !isBlog && getCmsPageType(res.data.page) === 'landing' ? 'landing' : 'normal'
+        });
         document.title = `[PREVIEW] ${normalizedData.title} | Subhaakritee`;
       } catch (err) {
+        if (!active) return;
+        setPageFooter?.({ locationKey: location.key, scope: 'normal' });
         setError({
           status: err.response?.status || 500,
           message: err.response?.data?.message || 'Server encountered an error while loading preview.'
         });
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
     fetchPreview();
-  }, [token, previewType]);
+    return () => { active = false; };
+  }, [token, previewType, location.key, setPageFooter]);
 
   if (loading) {
     return (

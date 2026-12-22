@@ -112,7 +112,7 @@ export const updateBlog = async (id, payload, actorId, actorRoleSlug, userPermis
   }
   
   const updateData = {};
-  const allowed = ["title", "excerpt", "content", "status", "isFeatured", "metaTitle", "metaDescription", "metaKeywords", "featuredImageId", "publishedAt", "includeInSitemap", "noIndex", "noFollow", "canonicalUrl", "ogTitle", "ogDescription", "ogImageId"];
+  const allowed = ["title", "excerpt", "content", "status", "isFeatured", "commentsEnabled", "metaTitle", "metaDescription", "metaKeywords", "featuredImageId", "publishedAt", "includeInSitemap", "noIndex", "noFollow", "canonicalUrl", "ogTitle", "ogDescription", "ogImageId"];
   allowed.forEach(f => { if (payload[f] !== undefined) updateData[f] = payload[f]; });
 
   const slugExplicitlyChanged = payload.slug !== undefined && payload.slug !== existing.slug;
