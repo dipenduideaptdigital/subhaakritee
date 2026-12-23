@@ -5,6 +5,7 @@ import * as repo from "./contactForms.repository.js";
 
 export const createNewContactFormInstance = async (payload) => {
   const baseSlug = payload.slug ? generateSlug(payload.slug) : generateSlug(payload.name);
+  if (!/^[a-z0-9-]{1,100}$/.test(baseSlug) || baseSlug === "default") throw new AppError("Invalid form slug.", StatusCodes.BAD_REQUEST);
   const isSlugClaimed = await repo.findFormBySlug(baseSlug);
   
   if (isSlugClaimed) {
@@ -14,7 +15,8 @@ export const createNewContactFormInstance = async (payload) => {
   const cleanFormPayload = {
     ...payload,
     slug: baseSlug,
-    notifyEmails: payload.notifyEmails || []
+    notifyEmails: payload.notifyEmails || [],
+    status: payload.isActive === false ? "ARCHIVED" : "PUBLISHED"
   };
 
   return await repo.persistFormNodeRecord(cleanFormPayload);
@@ -25,8 +27,15 @@ export const updateContactFormInstance = async (id, payload) => {
   if (!targetForm) throw new AppError("Target contact form configurations map instance invalid node pointer mapping tracking failed", StatusCodes.NOT_FOUND);
 
   const dataPayloadUpdate = { ...payload };
+  if (payload.isActive !== undefined) {
+    if (payload.isActive && targetForm.schema?.fields?.length === 0) {
+      throw new AppError("Add fields before publishing this form.", StatusCodes.BAD_REQUEST);
+    }
+    dataPayloadUpdate.status = payload.isActive ? "PUBLISHED" : "ARCHIVED";
+  }
   if (payload.slug) {
     const freshSlugNormalized = generateSlug(payload.slug);
+    if (!/^[a-z0-9-]{1,100}$/.test(freshSlugNormalized) || freshSlugNormalized === "default") throw new AppError("Invalid form slug.", StatusCodes.BAD_REQUEST);
     if (freshSlugNormalized !== targetForm.slug) {
       const isClaimed = await repo.findFormBySlug(freshSlugNormalized);
       if (isClaimed) throw new AppError("Requested slug metadata tracking address token allocation claimed already by secondary instance loop check operational tracking parameters", StatusCodes.CONFLICT);

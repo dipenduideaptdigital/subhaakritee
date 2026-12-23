@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { footerSchema } from "../cms/cms.validation.js";
 
 // Registered system protection constraints
 const RESERVED_SLUGS = [
@@ -109,8 +110,30 @@ const blockSchema = z.discriminatedUnion("type", [
   blogBannerBlockSchema,
 ]);
 
+const safeLandingFooterLink = (value, externalOnly = false) => {
+  if (!value) return true;
+  if (/[\\\u0000-\u0020\u007f]/.test(value)) return false;
+  if (/^https?:\/\//i.test(value)) {
+    try { return ['http:', 'https:'].includes(new URL(value).protocol); } catch { return false; }
+  }
+  return !externalOnly && !value.startsWith('//') && !/^[a-z][a-z0-9+.-]*:/i.test(value);
+};
+
+const landingFooterSchema = footerSchema.shape.content.superRefine((footer, ctx) => {
+  if (!footer) return;
+  for (const key of ['instagram', 'twitter', 'facebook', 'linkedin', 'developerCreditUrl']) {
+    if (!safeLandingFooterLink(footer[key], true)) ctx.addIssue({ code: 'custom', path: [key], message: 'Use an HTTP(S) URL.' });
+  }
+  for (const key of ['links1', 'links2']) {
+    (footer[key] || []).forEach((link, index) => {
+      if (!safeLandingFooterLink(link.url)) ctx.addIssue({ code: 'custom', path: [key, index, 'url'], message: 'Use a safe navigation URL.' });
+    });
+  }
+});
+
 const pageContentSchema = z.object({
   blocks: z.array(blockSchema).default([]),
+  footer: landingFooterSchema,
 }).default({ blocks: [] });
 
 

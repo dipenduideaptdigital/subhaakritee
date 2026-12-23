@@ -1,0 +1,24 @@
+
+const coreSiteSlugs = new Set([
+  'about', 'about-us', 'projects', 'project', 'our-projects',
+  'contact', 'contact-us', 'blog', 'blogs', 'home', 'homepage',
+  'privacy', 'privacy-policy', 'terms', 'terms-and-conditions',
+]);
+
+export const isLandingPage = page => {
+  const slug = (page?.slug || '').toLowerCase().trim();
+  const path = (page?.fullPath || '').toLowerCase().trim();
+  return slug !== 'services' && slug !== 'service' &&
+    !path.startsWith('/services') && page?.template !== 'service-page' &&
+    !coreSiteSlugs.has(slug);
+};
+
+export const hasPageFooter = content => Boolean(
+  content?.footer && typeof content.footer === 'object' && !Array.isArray(content.footer)
+);
+
+export const withPageFooter = (content, footer) => hasPageFooter(content)
+  ? content
+  : { ...(content || { blocks: [] }), footer: structuredClone(footer || {}) };
+
+export const initialPageFooter = normal => ({ ...(normal || {}), phone2: '', email2: '' });

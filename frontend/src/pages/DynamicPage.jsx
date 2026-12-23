@@ -73,7 +73,8 @@ const DynamicPage = () => {
         setPage(pageData);
         setPageFooter?.({
           locationKey: location.key,
-          scope: pageData && getCmsPageType(pageData) === 'landing' ? 'landing' : 'normal'
+          scope: pageData && getCmsPageType(pageData) === 'landing' ? 'landing' : 'normal',
+          data: pageData && getCmsPageType(pageData) === 'landing' ? pageData.content?.footer : undefined
         });
       } catch (err) {
         if (!active) return;

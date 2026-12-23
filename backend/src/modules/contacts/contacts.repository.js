@@ -1,4 +1,6 @@
 import { prisma } from "../../config/db.js";
+import { Prisma } from "@prisma/client";
+import { AppError } from "../../shared/errors/AppError.js";
 import crypto from "crypto";
 
 const activeCondition = { deletedAt: null };
@@ -34,6 +36,10 @@ export const persistSubmissionRecord = async (cleanPayload, rawMessageText) => {
   const computedTextHashStr = crypto.createHash("sha256").update(rawMessageText).digest("hex");
   
   return await prisma.$transaction(async (tx) => {
+    const form = await tx.contactForm.findUnique({ where: { id: cleanPayload.formId } });
+    if (!form || !form.isActive || form.status !== "PUBLISHED" || form.schema) {
+      throw new AppError("Form changed or is unavailable. Reload the form.", 409);
+    }
     const submission = await tx.contactSubmission.create({
       data: {
         ...cleanPayload,
@@ -50,7 +56,7 @@ export const persistSubmissionRecord = async (cleanPayload, rawMessageText) => {
       }
     });
     return submission;
-  });
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 };
 
 
@@ -65,7 +71,7 @@ export const validateAndMutateStateWorkflow = async (id, targetStatus, auditNote
 
   return await prisma.$transaction(async (tx) => {
     const record = await tx.contactSubmission.findUnique({
-      where: { id },
+      where: { id, deletedAt: null },
       select: { status: true }
     });
 
@@ -78,13 +84,18 @@ export const validateAndMutateStateWorkflow = async (id, targetStatus, auditNote
 
     const dataUpdatesMap = { status: targetStatus };
     if (targetStatus === "RESOLVED") {
-      dataUpdatesMap.resolvedAt = new Date(); // Analytics capture loop metrics activation point
+      dataUpdatesMap.resolvedAt = new Date();
     }
 
-    const updated = await tx.contactSubmission.update({
-      where: { id },
+    if (record.status === targetStatus) {
+      return tx.contactSubmission.findFirst({ where: { id, deletedAt: null } });
+    }
+    const result = await tx.contactSubmission.updateMany({
+      where: { id, deletedAt: null, status: record.status },
       data: dataUpdatesMap
     });
+    if (result.count !== 1) throw new AppError("Submission changed. Reload and retry.", 409);
+    const updated = await tx.contactSubmission.findUnique({ where: { id } });
 
     await tx.contactSubmissionLog.create({
       data: {
@@ -103,7 +114,7 @@ export const validateAndMutateStateWorkflow = async (id, targetStatus, auditNote
 export const processExplicitLeadRestorationTransaction = async (id, actorId, administrativeReasonNote) => {
   return await prisma.$transaction(async (tx) => {
     const currentLeadSnapshot = await tx.contactSubmission.findUnique({
-      where: { id },
+      where: { id, deletedAt: null },
       select: { status: true }
     });
 
@@ -113,10 +124,12 @@ export const processExplicitLeadRestorationTransaction = async (id, actorId, adm
       throw new Error("Active lead submission records are already running in an open contextual workflow operation state. Restoration command signals rejected.");
     }
 
-    const restoredNodeRecord = await tx.contactSubmission.update({
-      where: { id },
-      data: { status: "IN_PROGRESS" } 
+    const result = await tx.contactSubmission.updateMany({
+      where: { id, deletedAt: null, status: currentLeadSnapshot.status },
+      data: { status: "IN_PROGRESS", resolvedAt: null }
     });
+    if (result.count !== 1) throw new AppError("Submission changed. Reload and retry.", 409);
+    const restoredNodeRecord = await tx.contactSubmission.findUnique({ where: { id } });
 
     await tx.contactSubmissionLog.create({
       data: {
@@ -133,10 +146,14 @@ export const processExplicitLeadRestorationTransaction = async (id, actorId, adm
 };
 
 export const createInternalCollaborationNoteRecord = async (submissionId, authorId, scrubbedNoteText) => {
-  return await prisma.contactInternalNote.create({
-    data: { submissionId, authorId, note: scrubbedNoteText },
-    include: { author: { select: { name: true, email: true } } }
-  });
+  return await prisma.$transaction(async tx => {
+    const lead = await tx.contactSubmission.findFirst({ where: { id: submissionId, deletedAt: null }, select: { id: true } });
+    if (!lead) throw new AppError("Submission not found.", 404);
+    return tx.contactInternalNote.create({
+      data: { submissionId, authorId, note: scrubbedNoteText },
+      include: { author: { select: { name: true, email: true } } }
+    });
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 };
 
 export const findSubmissionDetailsById = async (id) => {
@@ -171,9 +188,9 @@ export const findSubmissionsPaginatedMatrix = async ({ skip, take, search, statu
 
   if (search) {
     where.OR = [
-      { name: { contains: search, mode: "insensitive" } }, 
-      { email: { contains: search, mode: "insensitive" } },
-      { subject: { contains: search, mode: "insensitive" } }
+      { name: { contains: search } }, 
+      { email: { contains: search } },
+      { subject: { contains: search } }
     ];
   }
 
@@ -182,7 +199,7 @@ export const findSubmissionsPaginatedMatrix = async ({ skip, take, search, statu
       where,
       skip,
       take,
-      orderBy: { [sortBy]: sortOrder },
+      orderBy: [{ [sortBy]: sortOrder }, { id: "desc" }],
       include: { form: { select: { id: true, name: true, slug: true } } }
     }),
     prisma.contactSubmission.count({ where })
@@ -209,6 +226,7 @@ export const computeAdvancedDashboardTelemetryAggregations = async (formId = und
     totalInProgress,
     totalResolved,
     totalSpam,
+    totalArchived,
     todayCount,
     thisMonthCount
   ] = await Promise.all([
@@ -217,6 +235,7 @@ export const computeAdvancedDashboardTelemetryAggregations = async (formId = und
     prisma.contactSubmission.count({ where: { status: "IN_PROGRESS", ...baseCondition } }),
     prisma.contactSubmission.count({ where: { status: "RESOLVED", ...baseCondition } }),
     prisma.contactSubmission.count({ where: { status: "SPAM", ...baseCondition } }),
+    prisma.contactSubmission.count({ where: { status: "ARCHIVED", ...baseCondition } }),
     prisma.contactSubmission.count({ where: { createdAt: { gte: todayStartBoundary }, ...baseCondition } }),
     prisma.contactSubmission.count({ where: { createdAt: { gte: currentMonthStartBoundary }, ...baseCondition } })
   ]);
@@ -227,6 +246,7 @@ export const computeAdvancedDashboardTelemetryAggregations = async (formId = und
     totalInProgress,
     totalResolved,
     totalSpam,
+    totalArchived,
     todayCount,
     thisMonthCount
   };
@@ -235,31 +255,39 @@ export const computeAdvancedDashboardTelemetryAggregations = async (formId = und
 export const anonymizeCompliantSubmissionData = async (id, actorId) => {
   return await prisma.$transaction(async (tx) => {
     const record = await tx.contactSubmission.findUnique({ where: { id } });
-    if (!record) return;
+    if (!record || record.deletedAt) throw new AppError("Submission not found.", 404);
 
     await tx.contactSubmission.update({
-      where: { id },
+      where: { id, deletedAt: null },
       data: {
         name: "Anonymized Lead Reference Record Context",
         email: `compliance-drop-trace-${id}@gdpr-operation.internal`,
         phone: null,
         subject: record.subject ? "Obfuscated Compliance Header Reference System" : null,
-        message: null, // CRITICAL DATA ERASE PROTECTION: Completely purging physical text column records
+        message: null,
         ipAddress: "0.0.0.0",
         userAgent: "masked-compliance-agent",
         fingerprint: null,
+        messageHash: null,
+        payloadHash: null,
+        payload: Prisma.DbNull,
+        schemaSnapshot: Prisma.DbNull,
+        sourcePage: null,
+        assignedToId: null,
         deletedAt: new Date(),
         status: "ARCHIVED"
       }
     });
 
+    await tx.contactInternalNote.deleteMany({ where: { submissionId: id } });
+    await tx.contactSubmissionLog.updateMany({ where: { submissionId: id }, data: { note: null } });
     await tx.contactSubmissionLog.create({
       data: {
         submissionId: id,
         fromStatus: record.status,
         toStatus: "ARCHIVED",
         actorId,
-        note: "GDPR Right-to-be-Forgotten erasure framework transaction completed safely. Column identifiers and text content completely zeroed down parameters."
+        note: "Submission anonymized and removed from inbox."
       }
     });
   });

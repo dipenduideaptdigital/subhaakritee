@@ -34,6 +34,12 @@ enum BlogCommentStatus {
   REJECTED
 }
 
+enum ContactFormStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
 enum ContactStatus {
   NEW
   IN_PROGRESS
@@ -74,6 +80,8 @@ model User {
   submissionLogs       ContactSubmissionLog[]
   internalNotes        ContactInternalNote[]
   leadsAssigned        ContactSubmission[]  @relation("LeadAssignment")
+  contactFormsAuthored ContactForm[]        @relation("ContactFormAuthor")
+  contactFormsUpdated  ContactForm[]        @relation("ContactFormUpdatedBy")
 
   @@map("users")
 }
@@ -495,16 +503,28 @@ model ContactForm {
   id             String              @id @default(cuid())
   name           String
   slug           String              @unique
-  successMessage String?             @default("Thank you! Your submission has been successfully processed.")
-  redirectUrl    String?             
+  successMessage String?             @default("Thank you! Your submission has been successfully processed.") @db.VarChar(500)
+  redirectUrl    String?             @db.VarChar(500)
   notifyEmails   Json?               
   isActive       Boolean             @default(true)
+  status         ContactFormStatus   @default(PUBLISHED)
+  description    String?             @db.Text
+  schema         Json?
+  settings       Json?
+  version        Int                 @default(1)
+  authorId       String?
+  author         User?               @relation("ContactFormAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  updatedById    String?
+  updatedBy      User?               @relation("ContactFormUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
 
   submissions    ContactSubmission[]
 
   @@index([isActive])
+  @@index([status])
+  @@index([authorId])
+  @@index([updatedById])
   @@map("contact_forms")
 }
 
@@ -515,7 +535,11 @@ model ContactSubmission {
   phone          String?
   subject        String?
   message        String?              @db.Text 
-  messageHash    String?              @db.VarChar(64) 
+  messageHash    String?              @db.VarChar(64)
+  payload        Json?
+  formVersion    Int                  @default(1)
+  schemaSnapshot Json?
+  payloadHash    String?              @db.VarChar(64)
   
   status         ContactStatus        @default(NEW)
   sourcePage     String?              
@@ -549,7 +573,8 @@ model ContactSubmission {
   @@index([deletedAt])
   @@index([isViewed])
   @@index([assignedToId])
-  @@index([status, createdAt]) 
+  @@index([status, createdAt])
+  @@index([formId, payloadHash, createdAt], map: "contact_submission_payload_idx")
   @@map("contact_submissions")
 }
 

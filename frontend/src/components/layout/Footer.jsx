@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import logo from '../../assets/logos/logo2.svg';
 import apiClient from '../../api/client';
 import { footerLegalLinkFields } from '../../config/footerLegalLinks';
+import { isSafeFooterLink } from '../../config/footerDefaults';
 
 const defaultCompanyLinks = [
   { label: "About Us", url: "/about" },
@@ -22,18 +23,20 @@ const defaultSupportLinks = [
   { label: "Support Center", url: "/support" }
 ];
 
-const Footer = ({ scope = 'normal' }) => {
-  const [footerData, setFooterData] = useState(null);
-  const footerKey = scope === 'landing' ? 'landing_footer' : 'homepage_footer';
+const Footer = ({ data, preview = false }) => {
+  const hasSnapshot = data !== undefined && data !== null;
+  const [normalData, setNormalData] = useState(null);
+  const footerData = hasSnapshot ? data : normalData;
 
   useEffect(() => {
+    if (hasSnapshot) return;
     let active = true;
-    setFooterData(null);
+    setNormalData(null);
     const fetchFooter = async () => {
       try {
-        const res = await apiClient.get(`/cms/section/${footerKey}`);
+        const res = await apiClient.get("/cms/section/homepage_footer");
         if (active && res.data?.success && res.data?.data?.content) {
-          setFooterData(res.data.data.content);
+          setNormalData(res.data.data.content);
         }
       } catch (error) {
         if (active) console.error('Failed to fetch footer settings:', error);
@@ -41,7 +44,7 @@ const Footer = ({ scope = 'normal' }) => {
     };
     fetchFooter();
     return () => { active = false; };
-  }, [footerKey]);
+  }, [hasSnapshot]);
 
   const description = footerData?.description || "We transform your vision into beautifully crafted spaces.";
   const address = footerData?.address || "Office: AG 40 , Sector II, Salt Lake City,\nKolkata: 700091";
@@ -63,7 +66,7 @@ const Footer = ({ scope = 'normal' }) => {
     key: nameField,
     label: footerData?.[nameField] ?? defaultName,
     url: footerData?.[urlField],
-  })).filter(({ label, url }) => label && url);
+  })).filter(({ label, url }) => label && url && (!hasSnapshot || isSafeFooterLink(url)));
   const legalUrls = new Set([
     ...footerLegalLinkFields.map(({ previousUrl }) => previousUrl),
     ...legalLinks.map(({ url }) => url),
@@ -76,6 +79,7 @@ const Footer = ({ scope = 'normal' }) => {
   if (footerData?.reverseLinkColumns) linkColumns.reverse();
 
   const developerCreditUrl = footerData?.developerCreditUrl;
+  const showDeveloperLink = developerCreditUrl && (!hasSnapshot || isSafeFooterLink(developerCreditUrl, true));
   const copyrightText = footerData?.copyrightText || `Copyright Subhaakritee - All Rights Reserved.`;
 
   const handleLinkClick = () => {
@@ -83,6 +87,7 @@ const Footer = ({ scope = 'normal' }) => {
   };
 
   const renderLink = (link, idx) => {
+    if (!link || (hasSnapshot && !isSafeFooterLink(link.url))) return null;
     const isExternal = link.url?.startsWith('http');
     return (
       <li key={idx}>
@@ -109,7 +114,7 @@ const Footer = ({ scope = 'normal' }) => {
   };
 
   return (
-    <footer className="bg-zinc-950 text-white pt-14 sm:pt-20 pb-8 px-6 text-left">
+    <footer onClickCapture={preview ? event => event.preventDefault() : undefined} className="bg-zinc-950 text-white pt-14 sm:pt-20 pb-8 px-6 text-left">
       <div className="container mx-auto max-w-7xl">
         {/* Top Section */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-12 lg:gap-8 mb-12 sm:mb-16">
@@ -161,22 +166,36 @@ const Footer = ({ scope = 'normal' }) => {
               >
                 {email}
               </a>
+              {hasSnapshot && footerData?.phone2 && (
+                <a href={`tel:${footerData.phone2.replace(/[^0-9+]/g, '')}`} className="block text-xs sm:text-sm text-white hover:text-[#ffc300] mt-2">{footerData.phone2}</a>
+              )}
+              {hasSnapshot && footerData?.email2 && (
+                <a href={`mailto:${footerData.email2}`} className="block text-xs sm:text-sm text-[#ffc300] break-all mt-1">{footerData.email2}</a>
+              )}
             </div>
             
             <div className="flex justify-center lg:justify-start">
               <div className="flex space-x-3 sm:space-x-4">
+                {(!hasSnapshot || isSafeFooterLink(instagram, true)) && (
                 <a href={instagram} target="_blank" rel="noopener noreferrer" className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center hover:bg-[#ffc300] hover:border-[#ffc300] transition-all hover:-translate-y-1 group" aria-label="Instagram">
                   <FaInstagram className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400 group-hover:text-white transition-colors" />
                 </a>
+                )}
+                {(!hasSnapshot || isSafeFooterLink(twitter, true)) && (
                 <a href={twitter} target="_blank" rel="noopener noreferrer" className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center hover:bg-[#ffc300] hover:border-[#ffc300] transition-all hover:-translate-y-1 group" aria-label="Twitter">
                   <FaTwitter className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400 group-hover:text-white transition-colors" />
                 </a>
+                )}
+                {(!hasSnapshot || isSafeFooterLink(facebook, true)) && (
                 <a href={facebook} target="_blank" rel="noopener noreferrer" className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center hover:bg-[#ffc300] hover:border-[#ffc300] transition-all hover:-translate-y-1 group" aria-label="Facebook">
                   <FaFacebookF className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400 group-hover:text-white transition-colors" />
                 </a>
+                )}
+                {(!hasSnapshot || isSafeFooterLink(linkedin, true)) && (
                 <a href={linkedin} target="_blank" rel="noopener noreferrer" className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center hover:bg-[#ffc300] hover:border-[#ffc300] transition-all hover:-translate-y-1 group" aria-label="LinkedIn">
                   <FaLinkedinIn className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400 group-hover:text-white transition-colors" />
                 </a>
+                )}
               </div>
             </div>
           </div>
@@ -197,7 +216,7 @@ const Footer = ({ scope = 'normal' }) => {
           )}
           <p className="flex items-center gap-1">
             Designed &amp; Developed By{' '}
-            {developerCreditUrl ? (
+            {showDeveloperLink ? (
               <a href={developerCreditUrl} className="text-gray-300 font-medium hover:text-white transition-colors">IdeaptDigital</a>
             ) : (
               <span className="font-medium text-gray-300">IdeaptDigital</span>

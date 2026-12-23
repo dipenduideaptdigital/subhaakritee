@@ -16,20 +16,14 @@ export const updateFormNodeRecord = async (id, updateData) => {
   return await prisma.contactForm.update({ where: { id }, data: updateData });
 };
 
-export const hardDeleteFormEntityIfUnused = async (id) => {
-  const submissionUsageCount = await prisma.contactSubmission.count({ where: { formId: id } });
-  if (submissionUsageCount > 0) {
-    return await prisma.contactForm.update({
-      where: { id },
-      data: { isActive: false }
-    });
-  }
-  return await prisma.contactForm.delete({ where: { id } });
-};
+export const hardDeleteFormEntityIfUnused = async (id) => prisma.contactForm.update({
+  where: { id },
+  data: { isActive: false, status: "ARCHIVED" }
+});
 
 export const fetchAllFormsCollection = async () => {
   return await prisma.contactForm.findMany({
     orderBy: { createdAt: "desc" },
-    include: { _count: { select: { submissions: true } } }
+    include: { _count: { select: { submissions: { where: { deletedAt: null } } } } }
   });
 };

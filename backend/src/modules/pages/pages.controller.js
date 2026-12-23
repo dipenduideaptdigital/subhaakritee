@@ -25,7 +25,11 @@ export const getAdminPageTreeController = asyncHandler(async (req, res) => {
 export const getAdminPageByIdController = asyncHandler(async (req, res) => {
   const page = await findPageById(req.params.id);
   if (!page) throw new AppError("Page not found", StatusCodes.NOT_FOUND);
-  sendResponse({ res, statusCode: StatusCodes.OK, message: "Page retrieved successfully", data: serializePage(page, "admin") });
+  sendResponse({ res, statusCode: StatusCodes.OK, message: "Page retrieved successfully", data: {
+    ...serializePage(page, "admin"),
+    scheduledUpdateAt: page.scheduledUpdateAt,
+    scheduledUpdateData: page.scheduledUpdateData,
+  } });
 });
 
 export const updatePageController = asyncHandler(async (req, res) => {

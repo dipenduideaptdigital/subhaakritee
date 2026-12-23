@@ -165,16 +165,18 @@ const AdminLayout = () => {
     { 
       name: 'Contacts', 
       icon: Inbox, 
-      permission: 'contact.view',
       children: [
-        { name: 'Inbox', path: '/admin/contacts/inbox', permission: 'contact.view' },
-        { name: 'Forms', path: '/admin/contact-forms', permission: 'contact.view' }, 
+        { name: 'Form Entries', path: '/admin/contacts/inbox', permission: 'contact.view' },
+        { name: 'Forms', path: '/admin/contact-forms', permission: 'contact_form.view' },
+        { name: 'Create Form', path: '/admin/contact-forms/create', permission: 'contact_form.create' },
+        { name: 'Lead Routing', path: '/admin/contacts/lead-routing', permission: 'settings.manage' },
       ]
     },
     { name: 'Projects', icon: Briefcase, path: '/admin/projects', permission: 'project.view' },
   ];
 
   const visibleNavItems = navItems.filter(item => {
+    if (item.children && !item.children.some(child => !child.permission || hasPermission(child.permission))) return false;
     if (item.superAdminOnly && roleSlug !== 'SUPER_ADMIN') return false;
     if (!item.permission && !item.superAdminOnly) return true;
     return hasPermission(item.permission);
@@ -193,6 +195,8 @@ const AdminLayout = () => {
     if (path.includes('?')) {
       return currentFull === path;
     }
+    if (path === '/admin/contacts/inbox') return location.pathname === path || location.pathname.startsWith(path + '/');
+    if (path === '/admin/contact-forms') return location.pathname === path || location.pathname.startsWith(path + '/edit/');
     return location.pathname === path && !location.search.includes('tab=');
   };
 
@@ -311,8 +315,8 @@ const AdminLayout = () => {
                     </button>
                     
                     {/* Dropdown*/}
-                    <div className={`flex flex-col overflow-hidden transition-all duration-300 ease-in-out ${isOpen ? 'max-h-40 opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
-                      <div className="pl-5 pr-2 py-1 space-y-1 border-l-2 border-blue-800/50 dark:border-zinc-800 ml-6">
+                    <div className={`grid overflow-hidden transition-all duration-300 ease-in-out ${isOpen ? 'grid-rows-[1fr] opacity-100 mt-1' : 'grid-rows-[0fr] opacity-0'}`}>
+                      <div className={`min-h-0 overflow-hidden pl-5 pr-2 space-y-1 border-l-2 border-blue-800/50 dark:border-zinc-800 ml-6 ${isOpen ? 'py-1' : 'py-0'}`}>
                         {item.children.map(child => (
                           <NavLink
                             key={child.name}

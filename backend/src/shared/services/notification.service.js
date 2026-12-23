@@ -49,6 +49,13 @@ export const queueAdminNotificationEmail = async (
         timeZone: "Asia/Kolkata"
       });
 
+      const dynamicFields = submissionData.schemaSnapshot?.fields || [];
+      const dynamicRows = dynamicFields.map(field => `
+        <tr>
+          <td style="padding:12px;border-bottom:1px solid #eeeeee;color:#71717a;">${escapeHtml(field.label)}</td>
+          <td style="padding:12px;border-bottom:1px solid #eeeeee;white-space:pre-wrap;">${escapeHtml(submissionData.payload?.[field.key] || "Not provided")}</td>
+        </tr>
+      `).join("");
       const html = `
         <!DOCTYPE html>
         <html>
@@ -135,6 +142,10 @@ export const queueAdminNotificationEmail = async (
 
                 </table>
 
+                ${dynamicRows ? `
+                  <h3 style="font-size:15px;margin:24px 0 12px;">Submitted fields</h3>
+                  <table style="width:100%;border-collapse:collapse;font-size:14px;">${dynamicRows}</table>
+                ` : ""}
                 <div style="margin-top:24px;">
 
                   <h3 style="font-size:15px;margin:0 0 12px;">
@@ -175,6 +186,7 @@ export const queueAdminNotificationEmail = async (
         "",
         "Message:",
         submissionData.message || "",
+        ...dynamicFields.map(field => `${field.label}: ${submissionData.payload?.[field.key] || "Not provided"}`),
         "",
         "View this enquiry in Contacts > Inbox."
       ].join("\n");

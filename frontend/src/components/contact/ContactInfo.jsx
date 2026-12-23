@@ -1,61 +1,13 @@
-import React, { useState } from 'react';
-import { ChevronRight, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
+import React from 'react';
+import DynamicFormRenderer from '../dynamic-forms/DynamicFormRenderer';
 import workspaceImg from '../../assets/contact/workspace.png';
-import apiClient from '../../api/client'; 
 
 const ContactInfo = () => {
-  const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
-    email: '',
-    contactNo: '',
-    message: ''
-  });
-
-  const [status, setStatus] = useState({ loading: false, success: false, error: null });
-
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setStatus({ loading: true, success: false, error: null });
-
-    try {
-      const fullName = `${formData.firstName} ${formData.lastName}`.trim();
-
-      const payload = {
-        name: fullName,
-        email: formData.email,
-        phone: formData.contactNo,
-        message: formData.message.trim(),
-        formId: "cmqzjpzfz0000t00s7pd31okk",
-        sourcePage: window.location.pathname
-      };
-
-      await apiClient.post('/contacts/submit', payload);
-
-      setStatus({ loading: false, success: true, error: null });
-      setFormData({ firstName: '', lastName: '', email: '', contactNo: '', message: '' });
-      
-      setTimeout(() => setStatus(prev => ({ ...prev, success: false })), 5000);
-
-    } catch (err) {
-      console.error('Form submission failed:', err);
-      setStatus({ 
-        loading: false, 
-        success: false, 
-        error: err.response?.data?.message || 'Something went wrong. Please try again later.' 
-      });
-    }
-  };
-
   return (
     <section className="pt-20 md:pt-28 pb-0 bg-white font-helvetica flex flex-col">
       <div className="container mx-auto px-6 md:px-8 max-w-7xl">
         
-        {/* Header Section (Unchanged) */}
+        {/* Header Section */}
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_2.5fr] gap-8 lg:gap-12 items-start mb-16 lg:mb-24">
           <div className="fadeInLeft shrink-0">
             <div className="inline-flex items-center space-x-2 px-4 py-1.5 lg:ml-20 rounded-full border border-gray-300">
@@ -100,76 +52,7 @@ const ContactInfo = () => {
           </div>
 
           <div className="bg-white fadeInRight flex flex-col justify-center h-full">
-            <form onSubmit={handleSubmit} className="flex flex-col space-y-5 md:space-y-6">
-              
-              {/* Status Messages */}
-              {status.success && (
-                <div className="bg-emerald-50 text-emerald-700 p-4 rounded-xl flex items-center gap-3 text-sm font-medium">
-                  <CheckCircle className="w-5 h-5 text-emerald-500" />
-                  Your message has been sent successfully. We will get back to you soon!
-                </div>
-              )}
-              {status.error && (
-                <div className="bg-red-50 text-red-700 p-4 rounded-xl flex items-center gap-3 text-sm font-medium">
-                  <AlertCircle className="w-5 h-5 text-red-500" />
-                  {status.error}
-                </div>
-              )}
-
-              {/* Name Row */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6">
-                <div className="flex flex-col text-left">
-                  <label className="text-sm font-medium text-gray-700 mb-2">First name</label>
-                  <input type="text" name="firstName" value={formData.firstName} onChange={handleChange} placeholder="First name" required disabled={status.loading}
-                    className="w-full bg-white text-gray-900 px-5 border border-gray-300 outline-none placeholder:text-gray-400 placeholder:font-light focus:border-[#3B82F6] transition-colors text-sm disabled:opacity-50" 
-                    style={{ height: '48.4px', borderRadius: '20px' }} />
-                </div>
-                <div className="flex flex-col text-left">
-                  <label className="text-sm font-medium text-gray-700 mb-2">Last name</label>
-                  <input type="text" name="lastName" value={formData.lastName} onChange={handleChange} placeholder="Last name" required disabled={status.loading}
-                    className="w-full bg-white text-gray-900 px-5 border border-gray-300 outline-none placeholder:text-gray-400 placeholder:font-light focus:border-[#3B82F6] transition-colors text-sm disabled:opacity-50" 
-                    style={{ height: '48.4px', borderRadius: '20px' }} />
-                </div>
-              </div>
-
-              {/* Email */}
-              <div className="flex flex-col text-left">
-                <label className="text-sm font-medium text-gray-700 mb-2">Email</label>
-                <input type="email" name="email" value={formData.email} onChange={handleChange} placeholder="you@gmail.com" required disabled={status.loading}
-                  className="w-full bg-white text-gray-900 px-5 border border-gray-300 outline-none placeholder:text-gray-400 placeholder:font-light focus:border-[#3B82F6] transition-colors text-sm disabled:opacity-50" 
-                  style={{ height: '48.4px', borderRadius: '20px' }} />
-              </div>
-
-              {/* Contact No */}
-              <div className="flex flex-col text-left">
-                <label className="text-sm font-medium text-gray-700 mb-2">Contact No.</label>
-                <input type="tel" name="contactNo" value={formData.contactNo} onChange={handleChange} placeholder="No." required disabled={status.loading}
-                  className="w-full bg-white text-gray-900 px-5 border border-gray-300 outline-none placeholder:text-gray-400 placeholder:font-light focus:border-[#3B82F6] transition-colors text-sm appearance-none disabled:opacity-50"
-                  style={{ height: '48.4px', borderRadius: '20px' }} />
-              </div>
-
-              {/* Message */}
-              <div className="flex flex-col text-left">
-                <label className="text-sm font-medium text-gray-700 mb-2">Message</label>
-                <textarea name="message" value={formData.message} onChange={handleChange} placeholder="Write your message..." required rows="5" disabled={status.loading}
-                  className="w-full bg-white text-gray-900 px-5 py-4 border border-gray-300 outline-none placeholder:text-gray-400 placeholder:font-light focus:border-[#3B82F6] transition-colors text-sm resize-y min-h-[120px] disabled:opacity-50"
-                  style={{ borderRadius: '20px' }}
-                ></textarea>
-              </div>
-
-              {/* Submit Button */}
-              <div className="pt-2">
-                <button type="submit" disabled={status.loading} className="group inline-flex items-center justify-between w-fit border border-gray-300 hover:border-gray-400 bg-white rounded-full transition-all duration-300 pl-8 pr-2 py-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed shadow-[0_4px_12px_rgba(0,0,0,0.02)]">
-                  <span className="text-sm font-bold text-gray-800 pr-10">
-                    {status.loading ? 'Sending...' : 'Send Message'}
-                  </span>
-                  <div className="w-9 h-9 rounded-full bg-[#3B82F6] flex items-center justify-center text-white transition-transform group-hover:scale-105 shrink-0">
-                    {status.loading ? <Loader2 className="w-4.5 h-4.5 animate-spin" /> : <ChevronRight className="w-5 h-5" />}
-                  </div>
-                </button>
-              </div>
-
-            </form>
+            <DynamicFormRenderer />
           </div>
         </div>
       </div>

@@ -5,6 +5,8 @@ import { serializePage } from "../../shared/utils/serializePage.js";
 import { findMediaById } from "../blogs/blogs.repository.js"; 
 import isEqual from "lodash/isEqual.js";
 import * as repo from "./pages.repository.js";
+import { isLandingPage, hasPageFooter, withPageFooter } from "./pageFooter.js";
+import { readNormalFooter } from "./pageFooter.service.js";
 
 const MAX_HIERARCHY_DEPTH = 20;
 
@@ -133,6 +135,10 @@ export const createNewPage = async (payload, authorId) => {
     scheduledUpdateAt: payload.scheduledUpdateAt ? new Date(payload.scheduledUpdateAt) : null,
   };
 
+  if (isLandingPage(pageData) && !hasPageFooter(pageData.content)) {
+    pageData.content = withPageFooter(pageData.content, await readNormalFooter());
+  }
+
   try {
     const page = await repo.createPageWithRevision(pageData, authorId);
     return serializePage(page, "admin");
@@ -156,7 +162,15 @@ export const updateExistingPage = async (id, payload, actorId) => {
     await validateHierarchy(id, payload.parentId);
   }
 
-  // ==== INTERCEPT SCHEDULED UPDATES FOR LIVE PAGES ====
+  if (payload.content && !hasPageFooter(payload.content)) {
+    const scheduledContent = payload.scheduledUpdateAt ? existingPage.scheduledUpdateData?.content : null;
+    const inheritedFooter = hasPageFooter(scheduledContent) ? scheduledContent.footer
+      : hasPageFooter(existingPage.content) ? existingPage.content.footer : null;
+    if (inheritedFooter || isLandingPage(existingPage)) {
+      payload = { ...payload, content: withPageFooter(payload.content, inheritedFooter ?? await readNormalFooter()) };
+    }
+  }
+
   if (existingPage.status === "PUBLISHED" && payload.scheduledUpdateAt) {
     const futureData = { ...payload };
     delete futureData.scheduledUpdateAt;
@@ -268,6 +282,10 @@ export const duplicatePageDeep = async (originalId, actorId, newParentId = undef
     publishedAt: null,
   };
 
+  if (isLandingPage(pageData) && !hasPageFooter(pageData.content)) {
+    pageData.content = withPageFooter(pageData.content, await readNormalFooter());
+  }
+
   const newPage = await repo.createPageWithRevision(pageData, actorId);
 
   const children = await repo.findActiveChildrenByParentId(originalId);
@@ -352,7 +370,14 @@ export const restorePageToRevision = async (pageId, revisionId, actorId) => {
   const historicRevision = await repo.findPageRevisionById(pageId, revisionId);
   if (!historicRevision) throw new AppError("Requested processing change checkpoint parameters validation failed", StatusCodes.NOT_FOUND);
 
-  const snapshotToRestore = historicRevision.snapshot;
+  let snapshotToRestore = historicRevision.snapshot;
+  if (isLandingPage(snapshotToRestore) && !hasPageFooter(snapshotToRestore.content)) {
+    snapshotToRestore = {
+      ...snapshotToRestore,
+      content: withPageFooter(snapshotToRestore.content, hasPageFooter(existingPage.content)
+        ? existingPage.content.footer : await readNormalFooter())
+    };
+  }
 
   if (snapshotToRestore.fullPath !== existingPage.fullPath) {
     const isPathTaken = await repo.checkFullPathExists(snapshotToRestore.fullPath, pageId);

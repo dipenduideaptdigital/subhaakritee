@@ -1,0 +1,34 @@
+import { Router } from "express";
+import { authenticate } from "../../shared/middlewares/authenticate.middleware.js";
+import { authorizeSystemRoles } from "../../shared/middlewares/authorize.middleware.js";
+import { requirePermission } from "../../shared/middlewares/permission.middleware.js";
+import { validate } from "../../shared/middlewares/validate.middleware.js";
+import { AppError } from "../../shared/errors/AppError.js";
+import { contactQuerySchema, updateContactStatusSchema, explicitRestorationReasonSchema } from "../contacts/contacts.validation.js";
+import { saveFormSchema, formListQuery, idParam, subParam, noteSchema, routingSchema } from "./dynamic-forms.validation.js";
+import * as c from "./dynamic-forms.controller.js";
+
+const router = Router();
+const canPick = (req, res, next) => {
+  const role = typeof req.user.systemRole === "string" ? req.user.systemRole : req.user.systemRole?.slug;
+  const permissions = req.user.permissions || [];
+  if (role === "SUPER_ADMIN" || ["contact_form.view", "contact_form.create", "contact_form.edit", "page.view", "page.create", "page.edit", "settings.manage"].some(p => permissions.includes(p))) return next();
+  next(new AppError("Form picker permission required.", 403));
+};
+router.use(authenticate, authorizeSystemRoles("SUPER_ADMIN", "ADMIN"));
+router.get("/", requirePermission("contact_form.view"), validate(formListQuery, "query"), c.list);
+router.post("/", requirePermission("contact_form.create"), validate(saveFormSchema), c.create);
+router.get("/published-list", canPick, c.published);
+router.get("/submission-forms", requirePermission("contact.view"), validate(formListQuery, "query"), c.list);
+router.get("/routing", requirePermission("settings.manage"), c.getRouting);
+router.put("/routing", requirePermission("settings.manage"), validate(routingSchema), c.updateRouting);
+router.get("/submissions/:subId", requirePermission("contact.view"), validate(subParam, "params"), c.detail);
+router.patch("/submissions/:subId/status", requirePermission("contact.view"), requirePermission("contact.resolve"), validate(subParam, "params"), validate(updateContactStatusSchema), c.status);
+router.post("/submissions/:subId/restore", requirePermission("contact.view"), requirePermission("contact.resolve"), validate(subParam, "params"), validate(explicitRestorationReasonSchema), c.restore);
+router.post("/submissions/:subId/notes", requirePermission("contact.view"), requirePermission("contact.resolve"), validate(subParam, "params"), validate(noteSchema), c.note);
+router.delete("/submissions/:subId", requirePermission("contact.view"), requirePermission("contact.delete"), validate(subParam, "params"), c.remove);
+router.get("/:id/submissions", requirePermission("contact.view"), validate(idParam, "params"), validate(contactQuerySchema, "query"), c.entries);
+router.get("/:id", requirePermission("contact_form.view"), validate(idParam, "params"), c.get);
+router.patch("/:id", requirePermission("contact_form.view"), requirePermission("contact_form.edit"), validate(idParam, "params"), validate(saveFormSchema), c.update);
+router.delete("/:id", requirePermission("contact_form.delete"), validate(idParam, "params"), c.archive);
+export default router;

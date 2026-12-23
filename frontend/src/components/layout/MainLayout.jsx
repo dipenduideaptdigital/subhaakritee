@@ -81,9 +81,13 @@ const MainLayout = ({ resolveFooter = false }) => {
       <main className="flex-grow">
         <Outlet context={setPageFooter} />
       </main>
-      {footerScope && <Footer key={footerScope} scope={footerScope} />}
+      {footerScope && (
+        <Footer
+          key={resolveFooter ? location.key : 'normal'}
+          data={resolveFooter && footerScope === 'landing' ? pageFooter?.data : undefined}
+        />
+      )}
 
-      {/* WhatsApp Floating Button */}
       <WhatsAppButton aboveBackToTop />
 
       {/* Back to Top Button */}

@@ -4,6 +4,8 @@ import { verifyRecaptchaToken } from "../../shared/services/recaptcha.service.js
 import { queueAdminNotificationEmail } from "../../shared/services/notification.service.js";
 import * as formRepo from "../contactForms/contactForms.repository.js";
 import * as repo from "./contacts.repository.js";
+import { findSettingByKey } from "../cms/cms.repository.js";
+import { safeRedirect } from "../dynamic-forms/dynamic-forms.definition.js";
 import xss from "xss";
 
 export const executeContactSubmissionLifecycle = async (payload, clientIp, requestFingerprint) => {
@@ -16,11 +18,15 @@ export const executeContactSubmissionLifecycle = async (payload, clientIp, reque
   }
 
   const targetedActiveFormInstance = await formRepo.findFormById(payload.formId);
-  if (!targetedActiveFormInstance || !targetedActiveFormInstance.isActive) {
+  if (!targetedActiveFormInstance || !targetedActiveFormInstance.isActive || targetedActiveFormInstance.status !== "PUBLISHED") {
     throw new AppError(
       "The targeted content ingestion intake contact form structure map reference is either disabled or non-existent inside system caches.", 
       StatusCodes.NOT_FOUND
     );
+  }
+
+  if (targetedActiveFormInstance.schema) {
+    throw new AppError("This form requires the dynamic form submission endpoint.", StatusCodes.CONFLICT);
   }
 
   const rawEmail = payload.email.toLowerCase().trim();
@@ -55,30 +61,38 @@ export const executeContactSubmissionLifecycle = async (payload, clientIp, reque
     formId: targetedActiveFormInstance.id 
   };
 
-  const savedSubmission = await repo.persistSubmissionRecord(cleanPayloadMappingRecord, rawMessage);
+  let savedSubmission;
+  try {
+    savedSubmission = await repo.persistSubmissionRecord(cleanPayloadMappingRecord, rawMessage);
+  } catch (error) {
+    if (error.code === "P2034") throw new AppError("Concurrent submission. Please retry.", 409);
+    throw error;
+  }
   
-  const routingRecipientInboxList =
-  targetedActiveFormInstance.notifyEmails || [];
-
-  await queueAdminNotificationEmail(
-    savedSubmission,
-    routingRecipientInboxList,
-    targetedActiveFormInstance.name
-  );
+  void (async () => {
+    const configured = targetedActiveFormInstance.notifyEmails;
+    const fallback = Array.isArray(configured) && configured.length
+      ? configured
+      : (await findSettingByKey("contact_routing_settings"))?.value?.content?.notifyEmails || [];
+    await queueAdminNotificationEmail(savedSubmission, fallback, targetedActiveFormInstance.name);
+  })().catch(error => console.error("Contact notification could not be queued", error.code || "unknown"));
 
   return { 
     id: savedSubmission.id, 
     status: savedSubmission.status,
     successMessage: targetedActiveFormInstance.successMessage,
-    redirectUrl: targetedActiveFormInstance.redirectUrl
+    redirectUrl: safeRedirect(targetedActiveFormInstance.redirectUrl) ? targetedActiveFormInstance.redirectUrl : null
   };
 };
 
 export const updateSubmissionWorkflowState = async (id, status, note, actorId) => {
   try {
     const scrubbedNoteText = note ? xss(note.trim()) : null;
-    return await repo.validateAndMutateStateWorkflow(id, status, scrubbedNoteText, actorId);
+    const updated = await repo.validateAndMutateStateWorkflow(id, status, scrubbedNoteText, actorId);
+    if (!updated) throw new AppError("Submission not found.", StatusCodes.NOT_FOUND);
+    return updated;
   } catch (error) {
+    if (error instanceof AppError) throw error;
     throw new AppError(error.message, StatusCodes.CONFLICT);
   }
 };

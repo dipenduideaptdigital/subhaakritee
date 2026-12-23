@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { normalizePageBlocks, contactBlockError } from '../../../components/dynamic-forms/formUtils';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams, Link, useLocation } from 'react-router-dom';
 import { pagesApi } from '../../../api/pages';
 import {
@@ -20,6 +21,10 @@ import PreviewManager from '../../../components/admin/PreviewManager';
 import { Puck } from '@measured/puck';
 import '@measured/puck/puck.css';
 import { puckConfig } from '../../../config/puck.config';
+import { landingPuckConfig } from '../../../config/landingPuck.config';
+import { hasPageFooter, makeFooterSnapshot, snapshotFromNormal } from '../../../config/footerDefaults';
+import { getCmsPageType } from '../../../utils/cmsPageType';
+import apiClient from '../../../api/client';
 import Can from '../../../components/shared/Can';
 
 const PageEditor = () => {
@@ -37,6 +42,10 @@ const PageEditor = () => {
   const [error, setError] = useState(null);
   const [showBlockMenu, setShowBlockMenu] = useState(false);
   const [isPuckMode, setIsPuckMode] = useState(false);
+  const [puckSession, setPuckSession] = useState(null);
+  const [openingPuck, setOpeningPuck] = useState(false);
+  const puckBusy = useRef(false);
+  const [liveStatus, setLiveStatus] = useState('DRAFT');
   const [isScheduling, setIsScheduling] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
 
@@ -125,9 +134,11 @@ const PageEditor = () => {
   const fetchPage = async () => {
     try {
       setLoading(true);
-      const data = await pagesApi.getPageById(id);
-
-      // Extract raw slug if the page path is like /services/residential
+      const response = await pagesApi.getPageById(id);
+      const live = response.data;
+      setLiveStatus(live.status);
+      const pending = live.scheduledUpdateAt && live.scheduledUpdateData;
+      const data = { data: { ...live, ...(pending || {}), scheduledUpdateAt: live.scheduledUpdateAt } };
       let displaySlug = data.data.slug || '';
       if (isServicesMode && data.data.fullPath?.startsWith('/services/')) {
         displaySlug = data.data.fullPath.replace('/services/', '');
@@ -285,7 +296,7 @@ const PageEditor = () => {
         defaultData = {
           formId: '',
           formTitle: 'Get in Touch',
-          submitButtonText: 'Submit Inquiry',
+          submitButtonText: '',
           redirectPath: ''
         }; break;
       case 'serviceBanner':
@@ -405,15 +416,12 @@ const PageEditor = () => {
     
     try {
       setSaving(true);
-      const payload = { ...formData };
-      if (payload.content && payload.content.blocks) {
-        payload.content.blocks = payload.content.blocks.map(({ id, ...block }) => block);
-      }
-      
-      payload.scheduledUpdateAt = null; 
-      payload.scheduledUpdateData = null;
-      payload.status = formData.status === 'SCHEDULED' ? 'DRAFT' : 'PUBLISHED';
-      
+      const payload = {
+        scheduledUpdateAt: null,
+        scheduledUpdateData: null,
+        status: liveStatus === 'SCHEDULED' ? 'DRAFT' : liveStatus
+      };
+
       await pagesApi.updatePage(id, payload);
       
       setSuccessMsg('Schedule discarded successfully!');
@@ -430,11 +438,12 @@ const PageEditor = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const contactError = contactBlockError(formData.content?.blocks);
+    if (contactError) { setError(contactError); return; }
     const payload = { ...formData };
     
     if (isServicesMode) {
       if (payload.slug && !payload.slug.startsWith('services/')) {
-        // We prepend 'services/' so the backend builds fullPath as '/services/slug'
         payload.slug = `services/${payload.slug}`;
       } else if (!payload.slug && payload.title) {
          payload.slug = `services/${payload.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
@@ -443,7 +452,7 @@ const PageEditor = () => {
     }
 
     if (payload.content && payload.content.blocks) {
-      payload.content.blocks = payload.content.blocks.map(({ id, ...block }) => block);
+      payload.content = { ...payload.content, blocks: normalizePageBlocks(payload.content.blocks) };
     }
     if (!payload.slug || payload.slug.trim() === '') {
       delete payload.slug;
@@ -492,35 +501,49 @@ const PageEditor = () => {
     );
   }
 
-  if (isPuckMode) {
-    const puckData = {
-      content: (formData.content?.blocks || []).map(b => ({
-        type: b.type,
-
-        props: {
-          ...(b.type === 'contactInfo'
-            ? puckConfig.components.contactInfo.defaultProps
-            : {}),
-
-          ...(b.data || {}),
-
-          id:
-            b.id ||
-            b.data?.id ||
-            `puck-id-${Math.random().toString(36).slice(2)}`
+  const openPuck = async () => {
+    if (puckBusy.current || saving) return;
+    puckBusy.current = true;
+    setOpeningPuck(true);
+    setError(null);
+    try {
+      const slug = formData.slug || formData.title.toLowerCase().trim().replace(/&/g, 'and').replace(/\s+/g, '-').replace(/[^a-z0-9-/]+/g, '');
+      const landing = !isSitePagesMode && !isServicesMode &&
+        getCmsPageType({ ...formData, slug, fullPath: '/' + slug }) === 'landing';
+      let landingFooter;
+      if (landing) {
+        if (hasPageFooter(formData.content)) {
+          landingFooter = makeFooterSnapshot(formData.content.footer);
+        } else {
+          const { data } = await apiClient.get('/cms/section/homepage_footer');
+          landingFooter = snapshotFromNormal(data.data?.content || {});
         }
-      })),
+      }
+      const data = {
+        content: (formData.content?.blocks || []).map(b => ({
+          type: b.type,
+          props: {
+            ...(b.type === 'contactInfo' ? puckConfig.components.contactInfo.defaultProps : {}),
+            ...(b.data || {}),
+            id: b.id || b.data?.id || `puck-id-${Math.random().toString(36).slice(2)}`
+          }
+        })),
+        root: { props: { title: formData.title || '', ...(landing ? { landingFooter } : {}) } },
+        zones: {}
+      };
+      setPuckSession({ landing, data });
+      setIsPuckMode(true);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to load the normal footer. Please try again.');
+    } finally {
+      puckBusy.current = false;
+      setOpeningPuck(false);
+    }
+  };
 
-      root: {
-        props: {
-          title: formData.title || ""
-        }
-      },
-
-      zones: {}
-    };
-
+  if (isPuckMode && puckSession) {
     const handlePuckPublish = async (data) => {
+      if (puckBusy.current || saving) return;
       const blocks = (data.content || []).map(item => {
         const { id, ...cleanProps } = item.props || {};
         return {
@@ -528,17 +551,23 @@ const PageEditor = () => {
           data: cleanProps,
           id: Date.now().toString() + Math.random().toString()
         };
-      });
+            });
 
-      const updatedContent = { ...formData.content, blocks };
+      const footer = data.root?.props?.landingFooter;
+      if (puckSession.landing && (!footer || typeof footer !== 'object' || Array.isArray(footer))) {
+        setError('Footer data is missing. Reopen the landing page editor before saving.');
+        return;
+      }
+      const updatedContent = {
+        ...formData.content,
+        blocks,
+        ...(puckSession.landing ? { footer: makeFooterSnapshot(footer) } : {})
+      };
 
-      // Update local UI immediately and exit Puck mode
-      setFormData(prev => ({ ...prev, content: updatedContent }));
-      setIsPuckMode(false);
+      const contactError = contactBlockError(blocks);
+      if (contactError) { setError(contactError); return; }
 
-      // Auto-Save to backend
       const payload = { ...formData, content: updatedContent };
-
       if (isServicesMode) {
         if (payload.slug && !payload.slug.startsWith('services/')) {
           payload.slug = `services/${payload.slug}`;
@@ -549,7 +578,7 @@ const PageEditor = () => {
       }
 
       if (payload.content && payload.content.blocks) {
-        payload.content.blocks = payload.content.blocks.map(({ id, ...block }) => block);
+        payload.content = { ...payload.content, blocks: normalizePageBlocks(payload.content.blocks) };
       }
       if (!payload.slug || payload.slug.trim() === '') {
         delete payload.slug;
@@ -561,19 +590,21 @@ const PageEditor = () => {
         payload.scheduledUpdateAt = null;
       }
 
+      puckBusy.current = true;
       try {
         setSaving(true);
         setError(null);
-        if (isEditMode) {
-          await pagesApi.updatePage(id, payload);
-        } else {
-          const res = await pagesApi.createPage(payload);
-          navigate(`${backPath}/edit/${res.data.id}`);
-        }
+        const res = await (isEditMode ? pagesApi.updatePage(id, payload) : pagesApi.createPage(payload));
+        setFormData(prev => ({ ...prev, content: updatedContent }));
+        setSuccessMsg('Page saved successfully!');
+        setIsPuckMode(false);
+        setPuckSession(null);
+        if (!isEditMode) navigate(`${backPath}/edit/${res.data.id}`);
       } catch (err) {
         console.error('Failed to save page:', err);
-        setError(err.response?.data?.message || 'Failed to auto-save. Please try saving manually.');
+        setError(err.response?.data?.errors?.[0]?.message || err.response?.data?.message || 'Failed to save. Your Puck changes are still here; try again.');
       } finally {
+        puckBusy.current = false;
         setSaving(false);
       }
     };
@@ -583,17 +614,23 @@ const PageEditor = () => {
         <div className="flex items-center justify-between p-4 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 transition-colors duration-300">
           <div className="flex items-center gap-4">
             <button
-              onClick={() => setIsPuckMode(false)}
+              disabled={saving}
+              onClick={() => {
+                if (!window.confirm('Exit Puck? Unpublished visual changes will be discarded.')) return;
+                setIsPuckMode(false);
+                setPuckSession(null);
+              }}
               className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl font-medium text-zinc-900 dark:text-zinc-100 hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors shadow-sm"
             >
               <ArrowLeft className="w-4 h-4" /> Back to Standard Editor
             </button>
             <span className="font-bold text-lg text-zinc-900 dark:text-zinc-100">Puck Visual Editor</span>
           </div>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">Click "Publish" in Puck to apply changes to the form</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">{saving ? 'Saving page…' : puckSession.landing ? 'Select Page settings → Landing footer. Publish to save this page.' : 'Click "Publish" in Puck to save the page.'}</p>
         </div>
+        {error && <p role="alert" className="px-4 py-2 text-sm text-red-600 bg-red-50 dark:bg-red-950/30">{error}</p>}
         <div className="flex-1 overflow-y-auto h-full min-h-[calc(100vh-70px)]">
-          <Puck config={puckConfig} data={puckData} onPublish={handlePuckPublish} iframe={{ enabled: false }} />
+          <Puck config={puckSession.landing ? landingPuckConfig : puckConfig} data={puckSession.data} onPublish={handlePuckPublish} iframe={{ enabled: false }} />
         </div>
       </div>
     );
@@ -793,10 +830,11 @@ const PageEditor = () => {
                 </h2>
                 <button
                   type="button"
-                  onClick={() => setIsPuckMode(true)}
+                  disabled={openingPuck || saving}
+                  onClick={openPuck}
                   className="px-3 py-1.5 bg-blue-900 dark:bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-800 dark:hover:bg-blue-500 transition-colors flex items-center gap-1.5"
                 >
-                  <Layout className="w-4 h-4" /> Edit visually with Puck
+                  <Layout className="w-4 h-4" /> {openingPuck ? "Loading editor…" : "Edit visually with Puck"}
                 </button>
               </div>
               <div className="relative">

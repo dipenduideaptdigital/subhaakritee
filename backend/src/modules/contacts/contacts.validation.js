@@ -25,17 +25,18 @@ export const submitContactSchema = z.object({
     .min(1, "Email field structure path parameter mapping is mandatory")
     .email("RFC architecture framework compliance validation check failed across email syntax lookups")
     .max(150, "Email length limit buffer exceeded safe data engine boundaries")
-    .refine((email) => !RESERVED_SUBMISSION_EMAILS.includes(email), {
+    .refine((email) => !RESERVED_SUBMISSION_EMAILS.includes(email.toLowerCase()), {
       message: "This operational logging email handle has been flagged or blacklisted by system security metrics.",
     }),
     
   phone: z.string().trim()
     .regex(/^[+]?[0-9\s.\-()]{7,20}$/, "Invalid structural telephone framework entry mapping validation failed")
+    .or(z.literal(""))
     .optional()
     .nullable(),
     
   subject: z.string().trim()
-    .max(200, "Subject header tracking matrix validation size boundary exceeded limit threshold")
+    .max(191, "Subject cannot exceed 191 characters.")
     .optional()
     .nullable(),
     
@@ -43,18 +44,16 @@ export const submitContactSchema = z.object({
   .min(2, "Please enter at least 2 characters in your message.")
   .max(5000, "Message cannot exceed 5000 characters."),
   
-  // STRUCTURAL FORM SYSTEM LIFECYCLE SEPARATION KEY IDENTIFIER
   formId: z.string().cuid("Target operational Headless Form identity structural formatting verification error parameters mismatch constraint"),
     
   sourcePage: z.string().trim()
-    .max(500, "Source URL path identifier string context is too long")
-    .refine((path) => path.startsWith("/"), {
+    .max(191, "Source URL path cannot exceed 191 characters.")
+    .refine((path) => path.startsWith("/") && !path.startsWith("//") && !path.includes("\\"), {
       message: "Resource routing allocation indicators can only accept safe, verified internal relative path variables (must start with '/'). Cross-origin target injection blocked."
     })
     .optional()
     .nullable(),
-  recaptchaToken: z.string().min(1, "Security validation protocol tracking token signature authentication validation required").optional()
-  //turnstileToken: z.string().min(1, "Security validation protocol tracking token signature authentication validation required").optional()
+  recaptchaToken: z.string().min(1, "Security verification token required").max(4096).optional()
 }).strict();
 
 export const updateContactStatusSchema = z.object({
@@ -81,7 +80,7 @@ export const explicitRestorationReasonSchema = z.object({
 export const contactQuerySchema = z.object({
   page: z.coerce.number().int().min(1, "Page routing configuration lookup parameter index must be greater than 0").default(1),
   limit: z.coerce.number().int().min(1, "Pagination capacity constraint limit metrics parameter must be at least 1").max(100, "Maximum pagination buffer capacity allowed is 100 elements tracking bounds").default(10),
-  search: z.string().trim().optional(),
+  search: z.string().trim().max(100).optional(),
   status: z.enum(ALLOWED_CONTACT_STATUSES).optional(),
   
   formId: z.string().cuid("Invalid layout filter matching target constraint identifier structural check mapping loops").optional(),
@@ -95,3 +94,5 @@ export const contactQuerySchema = z.object({
 export const contactParamSchema = z.object({
   id: z.string().cuid("Invalid lead operational lifecycle unique contextual identifier data trace relational engine mapping code verification mismatch")
 });
+
+export const contactMetricsQuerySchema = z.object({ formId: z.string().cuid().optional() }).strict();

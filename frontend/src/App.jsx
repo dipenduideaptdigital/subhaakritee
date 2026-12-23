@@ -9,6 +9,7 @@ import AdminLayout from './components/layout/AdminLayout';
 import SettingsLayout from './components/layout/SettingsLayout';
 import LandingContainer from './pages/LandingContainer';
 import MaintenancePage from './components/shared/MaintenancePage';
+import { ContactAccess } from './components/dynamic-forms/AdminUi';
 
 // Auth Pages
 const Login = lazy(() => import('./pages/Login'));
@@ -40,6 +41,8 @@ const ProjectEditor = lazy(() => import('./pages/admin/projects/ProjectEditor'))
 const ContactFormList = lazy(() => import('./pages/admin/contact-forms/ContactFormList'));
 const ContactFormEditor = lazy(() => import('./pages/admin/contact-forms/ContactFormEditor'));
 const ContactInbox = lazy(() => import('./pages/admin/contacts/ContactInbox'));
+const FormEntriesDashboard = lazy(() => import('./pages/admin/contacts/FormEntriesDashboard'));
+const ContactRoutingSettings = lazy(() => import('./pages/admin/contacts/ContactRoutingSettings'));
 const BlogList = lazy(() => import('./pages/admin/blogs/BlogList'));
 const BlogEditor = lazy(() => import('./pages/admin/blogs/BlogEditor'));
 const TaxonomyManager = lazy(() => import('./pages/admin/blogs/TaxonomyManager'));
@@ -88,7 +91,6 @@ function App() {
     return () => window.removeEventListener('system:maintenance', handleMaintenance);
   }, []);
 
-  // If maintenance mode is active, render ONLY the maintenance page
   if (maintenanceData) {
     return <MaintenancePage data={maintenanceData} />;
   }
@@ -122,10 +124,12 @@ function App() {
               <Route path="projects" element={<ProjectList />} />
               <Route path="projects/create" element={<ProjectEditor />} />
               <Route path="projects/edit/:id" element={<ProjectEditor />} />
-              <Route path="contact-forms" element={<ContactFormList />} />
-              <Route path="contact-forms/create" element={<ContactFormEditor />} />
-              <Route path="contact-forms/edit/:id" element={<ContactFormEditor />} />
-              <Route path="contacts/inbox" element={<ContactInbox />} />
+              <Route path="contact-forms" element={<ContactAccess permissions={['contact_form.view']}><ContactFormList /></ContactAccess>} />
+              <Route path="contact-forms/create" element={<ContactAccess permissions={['contact_form.create']}><ContactFormEditor /></ContactAccess>} />
+              <Route path="contact-forms/edit/:id" element={<ContactAccess permissions={['contact_form.view', 'contact_form.edit']}><ContactFormEditor /></ContactAccess>} />
+              <Route path="contacts/inbox" element={<ContactAccess permissions={['contact.view']}><FormEntriesDashboard /></ContactAccess>} />
+              <Route path="contacts/inbox/:formId" element={<ContactAccess permissions={['contact.view']}><ContactInbox /></ContactAccess>} />
+              <Route path="contacts/lead-routing" element={<ContactAccess permissions={['settings.manage']}><ContactRoutingSettings /></ContactAccess>} />
               <Route path="blogs" element={<BlogList />} />
               <Route path="blogs/create" element={<BlogEditor />} />
               <Route path="blogs/edit/:id" element={<BlogEditor />} />

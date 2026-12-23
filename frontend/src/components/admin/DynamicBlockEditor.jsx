@@ -1,5 +1,5 @@
-import React, { useRef, useState, useEffect } from 'react';
-import apiClient from '../../api/client';
+import React, { useRef, useState } from 'react';
+import PublishedFormSelect from '../dynamic-forms/PublishedFormSelect';
 import HeroCustomization from './HeroCustomization';
 import ServicesCustomization from './ServicesCustomization';
 import AboutCustomization from './AboutCustomization';
@@ -69,28 +69,6 @@ const CollapsibleTiptap = ({ value, onChange }) => {
   
 const DynamicBlockEditor = ({ block, index, updateBlockData }) => {
   const { type, data } = block;
-
-  const [availableForms, setAvailableForms] = useState([]);
-  const [loadingForms, setLoadingForms] = useState(false);
-
-  useEffect(() => {
-    if (type === 'contactForm') {
-      const fetchForms = async () => {
-        try {
-          setLoadingForms(true);
-          const res = await apiClient.get('/admin/contact-forms');
-          if (res.data?.success && res.data?.data) {
-            setAvailableForms(res.data.data);
-          }
-        } catch (err) {
-          console.error('Failed to fetch contact forms:', err);
-        } finally {
-          setLoadingForms(false);
-        }
-      };
-      fetchForms();
-    }
-  }, [type]);
 
   // Generic change handler for simple inputs
   const handleChange = (e) => {
@@ -487,30 +465,7 @@ const DynamicBlockEditor = ({ block, index, updateBlockData }) => {
             <h2 className="text-lg font-semibold text-zinc-800 dark:text-zinc-100">Contact Form Module</h2>
           </div>
           <div className="p-8 space-y-6">
-            <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">Target Form *</label>
-              {loadingForms ? (
-                <div className="w-full px-4 py-3 border border-zinc-200 dark:border-zinc-700/50 rounded-xl bg-zinc-50 dark:bg-zinc-900 text-sm text-zinc-500 dark:text-zinc-400 animate-pulse transition-colors">
-                  Loading available forms from database...
-                </div>
-              ) : (
-                <select
-                  value={data.formId || ''}
-                  onChange={(e) => updateBlockData(index, 'formId', e.target.value)}
-                  className="w-full px-4 py-3 border border-zinc-200 dark:border-zinc-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-zinc-900/10 dark:focus:ring-indigo-500/30 focus:border-zinc-900 dark:focus:border-indigo-500 transition-colors bg-zinc-50/50 dark:bg-zinc-950 dark:text-zinc-100 text-sm cursor-pointer"
-                >
-                  <option value="" disabled className="dark:bg-zinc-900">-- Select a Contact Form --</option>
-                  {availableForms.map((form) => (
-                    <option key={form.id} value={form.id} className="dark:bg-zinc-900">
-                      {form.name} ({form.slug}) - {form.isActive ? 'Active' : 'Inactive'}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-1.5">
-                Select the form you want to display. You can create new forms from the Contact Forms module.
-              </p>
-            </div>
+            <PublishedFormSelect value={data.formId} label="Target form" onChange={value => updateBlockData(index, 'formId', value)} />
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-zinc-100 dark:border-zinc-800 transition-colors duration-300">
               <div>
@@ -525,7 +480,7 @@ const DynamicBlockEditor = ({ block, index, updateBlockData }) => {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">Submit Button Text</label>
+                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">Submit button override (optional)</label>
                 <input 
                   type="text" 
                   value={data.submitButtonText || ''} 
@@ -537,7 +492,7 @@ const DynamicBlockEditor = ({ block, index, updateBlockData }) => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">Redirect Path *</label>
+              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">Redirect path (optional)</label>
               <input 
                 type="text" 
                 value={data.redirectPath || ''} 
@@ -546,7 +501,7 @@ const DynamicBlockEditor = ({ block, index, updateBlockData }) => {
                 className="w-full px-4 py-3 border border-zinc-200 dark:border-zinc-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-zinc-900/10 dark:focus:ring-indigo-500/30 focus:border-zinc-900 dark:focus:border-indigo-500 transition-colors bg-zinc-50/50 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder-zinc-600 text-sm"
               />
               <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-1.5">
-                Leave blank to stay on the same page. Must start with a forward slash (/).
+                Leave blank to use the selected form’s success settings. Use an internal path such as /thank-you.
               </p>
             </div>
 
@@ -658,7 +613,9 @@ const DynamicBlockEditor = ({ block, index, updateBlockData }) => {
       ]);
 
     case 'contactInfo':
-      return renderGenericFields([
+      return <div className="space-y-4">
+        <PublishedFormSelect value={data.formId} onChange={value => updateBlockData(index, 'formId', value)} allowDefault />
+        {renderGenericFields([
         { name: 'badgeText', type: 'text', defaultValue: 'GET IN TOUCH' },
         { name: 'title', type: 'textarea', defaultValue: 'Have a Project In [Mind? Let\'s]\n[Make] It Happen.' },
         { name: 'addressTitle', type: 'text', defaultValue: 'Address:' },
@@ -668,7 +625,8 @@ const DynamicBlockEditor = ({ block, index, updateBlockData }) => {
         { name: 'supportEmail', type: 'text', defaultValue: 'Subhaakritee@Hotmail.Com' },
         { name: 'mapIframeUrl', type: 'textarea', defaultValue: 'https://www.google.com/maps/embed?pb=...' },
         { name: 'workspaceImage', type: 'image' },
-      ]);
+      ])}
+      </div>;
 
     case 'aboutBanner':
       return renderGenericFields([

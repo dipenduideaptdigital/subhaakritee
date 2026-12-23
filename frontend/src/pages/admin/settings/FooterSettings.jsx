@@ -5,10 +5,7 @@ import apiClient from '../../../api/client';
 import FooterCustomization from '../../../components/admin/FooterCustomization';
 import { usePermission } from '../../../hooks/usePermission';
 
-const footerEndpoints = {
-  normal: '/cms/section/homepage_footer',
-  landing: '/cms/section/landing_footer',
-};
+const footerEndpoint = '/cms/section/homepage_footer';
 
 const defaultFooterData = {
   description: "We transform your vision into beautifully crafted spaces.",
@@ -42,9 +39,7 @@ const defaultFooterData = {
 };
 
 const FooterSettingsForm = () => {
-  const [scope, setScope] = useState('normal');
-  const footerEndpoint = footerEndpoints[scope];
-  const footerLabel = scope === 'landing' ? 'Landing Footer' : 'Normal Footer';
+  const footerLabel = 'Normal Footer';
   const [footerData, setFooterData] = useState(null);
   const [savedFooterData, setSavedFooterData] = useState(null);
   const dirty = footerData !== null && JSON.stringify(footerData) !== JSON.stringify(savedFooterData);
@@ -84,19 +79,7 @@ const FooterSettingsForm = () => {
     return () => {
       active = false;
     };
-  }, [footerEndpoint]);
-
-  const handleScopeChange = (nextScope) => {
-    if (nextScope === scope || saving || loading) return;
-    if (dirty && !window.confirm('Discard unsaved changes to this footer?')) return;
-
-    setFooterData(null);
-    setSavedFooterData(null);
-    setLoading(true);
-    setErrorMsg('');
-    setSuccess(false);
-    setScope(nextScope);
-  };
+  }, []);
 
   const handleFooterInputChange = (e) => {
     const { name, value } = e.target;
@@ -167,7 +150,7 @@ const FooterSettingsForm = () => {
         <div>
           <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Footer Settings</h1>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            Edit contact details, links and copyright text independently for each footer.
+            Manage the normal website footer. Individual landing page footers are edited in their Puck Visual Editor.
           </p>
         </div>
         <button
@@ -180,33 +163,7 @@ const FooterSettingsForm = () => {
         </button>
       </div>
 
-      <div className="space-y-3">
-        <div role="group" aria-label="Choose footer to edit" className="inline-flex w-full sm:w-auto border border-zinc-200 dark:border-zinc-700 rounded-md p-1 gap-1 bg-zinc-50 dark:bg-zinc-950">
-          {[
-            { value: 'normal', label: 'Normal Footer' },
-            { value: 'landing', label: 'Landing Footer' },
-          ].map(option => (
-            <button
-              key={option.value}
-              type="button"
-              disabled={saving || loading}
-              aria-pressed={scope === option.value}
-              onClick={() => handleScopeChange(option.value)}
-              className={`flex-1 px-4 py-2 text-sm font-medium rounded-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-60 ${scope === option.value
-                ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
-                : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'}`}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">
-          {scope === 'landing'
-            ? 'Changes apply only to CMS landing pages.'
-            : 'Changes apply only to normal website pages.'}
-          {dirty && <span className="ml-2 text-amber-700 dark:text-amber-400">Unsaved changes</span>}
-        </p>
-      </div>
+      {dirty && <p className="text-sm text-amber-700 dark:text-amber-400">Unsaved changes</p>}
 
       {loading && <p role="status" className="text-sm">Loading {footerLabel}...</p>}
       {errorMsg && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{errorMsg}</p>}
@@ -214,7 +171,6 @@ const FooterSettingsForm = () => {
 
       {footerData && (
         <FooterCustomization
-          key={scope}
           footerData={footerData}
           onChange={handleFooterInputChange}
           onLinkChange={handleFooterLinkChange}

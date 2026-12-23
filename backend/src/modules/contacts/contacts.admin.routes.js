@@ -5,10 +5,12 @@ import { requirePermission } from "../../shared/middlewares/permission.middlewar
 import { validate } from "../../shared/middlewares/validate.middleware.js";
 import * as controller from "./contacts.controller.js";
 import { 
-  contactQuerySchema, 
+  contactQuerySchema,
+  contactMetricsQuerySchema,
   contactParamSchema, 
   updateContactStatusSchema,
-  createInternalNoteSchema 
+  createInternalNoteSchema,
+  explicitRestorationReasonSchema
 } from "./contacts.validation.js";
 
 const router = Router();
@@ -18,6 +20,7 @@ router.use(authenticate, authorizeSystemRoles("SUPER_ADMIN", "ADMIN"));
 router.get(
   "/metrics",
   requirePermission("contact.view"),
+  validate(contactMetricsQuerySchema, "query"),
   controller.getAdminSubmissionsDashboardMetricsController
 );
 
@@ -38,6 +41,7 @@ router.get(
 router.post(
   "/submissions/:id/notes",
   requirePermission("contact.view"),
+  requirePermission("contact.resolve"),
   validate(contactParamSchema, "params"),
   validate(createInternalNoteSchema, "body"),
   controller.createAdminSubmissionInternalNoteController
@@ -45,6 +49,7 @@ router.post(
 
 router.patch(
   "/submissions/:id/status",
+  requirePermission("contact.view"),
   requirePermission("contact.resolve"),
   validate(contactParamSchema, "params"),
   validate(updateContactStatusSchema, "body"),
@@ -53,13 +58,16 @@ router.patch(
 
 router.post(
   "/submissions/:id/restore",
+  requirePermission("contact.view"),
   requirePermission("contact.resolve"),
   validate(contactParamSchema, "params"),
+  validate(explicitRestorationReasonSchema, "body"),
   controller.restoreExplicitAdminSubmissionOverrideController
 );
 
 router.delete(
   "/submissions/:id",
+  requirePermission("contact.view"),
   requirePermission("contact.delete"),
   validate(contactParamSchema, "params"),
   controller.removeAdminSubmissionErasureController

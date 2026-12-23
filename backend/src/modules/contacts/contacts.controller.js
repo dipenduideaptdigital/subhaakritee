@@ -1,16 +1,15 @@
 import { StatusCodes } from "http-status-codes";
 import { asyncHandler } from "../../shared/utils/asyncHandler.js";
 import { sendResponse } from "../../shared/utils/apiResponse.js";
-import { generateRequestFingerprint } from "../../shared/utils/fingerprint.js";
+import { createHash } from "node:crypto";
 import * as contactService from "./contacts.service.js";
 
 
 export const submitPublicContactFormController = asyncHandler(async (req, res) => {
-  const clientIp = req.headers["x-forwarded-for"]?.split(",")[0] || req.socket.remoteAddress || "127.0.0.1";
-  
-  // Generate deterministic device context profile fingerprint signature for abuse monitoring
-  const calculatedFingerprintProfile = generateRequestFingerprint(req);
-  const userAgentString = req.headers["user-agent"] || "unknown-agent";
+  const clientIp = req.ip || req.socket.remoteAddress || "127.0.0.1";
+  const userAgentString = (req.get("user-agent") || "unknown").slice(0, 191);
+  const calculatedFingerprintProfile = createHash("sha256")
+    .update(`${clientIp}-${userAgentString}`).digest("hex");
 
   const payloadInputData = {
     ...req.body,
@@ -107,7 +106,7 @@ export const createAdminSubmissionInternalNoteController = asyncHandler(async (r
 
 
 export const getAdminSubmissionsDashboardMetricsController = asyncHandler(async (req, res) => {
-  const metricsSnapshot = await contactService.fetchDashboardTelemetryMetrics();
+  const metricsSnapshot = await contactService.fetchDashboardTelemetryMetrics(req.query.formId);
 
   sendResponse({
     res,

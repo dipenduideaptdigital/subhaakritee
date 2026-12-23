@@ -154,13 +154,18 @@ export const exportLeadsToCSV = async () => {
       status: true,
       spamScore: true,
       createdAt: true,
-      ipAddress: true
+      ipAddress: true,
+      form: { select: { name: true, slug: true } },
+      formVersion: true,
+      payload: true,
+      schemaSnapshot: true
     }
   });
 
   const headers = [
     "Name", "Email", "Phone", "Subject", "Message", 
-    "Source Page", "Status", "Spam Score", "Date Submitted", "IP Address"
+    "Source Page", "Status", "Spam Score", "Date Submitted", "IP Address",
+    "Form", "Form Slug", "Version", "Submitted Fields (JSON)"
   ];
 
   const rows = leads.map(lead => [
@@ -173,12 +178,22 @@ export const exportLeadsToCSV = async () => {
     lead.status,
     lead.spamScore,
     lead.createdAt.toISOString().split("T")[0],
-    lead.ipAddress || "N/A"
+    lead.ipAddress || "N/A",
+    lead.form.name,
+    lead.form.slug,
+    lead.formVersion,
+    JSON.stringify(lead.schemaSnapshot?.fields?.map(field => ({
+      key: field.key, label: field.label, value: lead.payload?.[field.key] ?? ""
+    })) || Object.entries(lead.payload || {}).map(([key, value]) => ({ key, value })))
   ]);
 
   const csvContent = [
     headers.join(","),
-    ...rows.map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(","))
+    ...rows.map(row => row.map(value => {
+      let cell = String(value ?? "");
+      if (/^[\s\u0000-\u001f]*[=+@-]/.test(cell) || /^[\t\r\n]/.test(cell)) cell = "'" + cell;
+      return `"${cell.replace(/"/g, '""')}"`;
+    }).join(","))
   ].join("\n");
 
   return csvContent;

@@ -25,17 +25,17 @@ const RecentInquiries = ({ leads }) => {
       <div className="space-y-5 flex-1">
         {leads.length > 0 ? (
           leads.map(lead => (
-            <Link to="/admin/contacts/inbox" key={lead.id} className="flex items-center gap-3 group cursor-pointer">
+            <Link to={`/admin/contacts/inbox/${lead.formId || 'all'}?entry=${encodeURIComponent(lead.id)}`} key={lead.id} className="flex items-center gap-3 group cursor-pointer">
               {/* Avatar Circle */}
               <div className="w-10 h-10 rounded-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 flex items-center justify-center text-sm font-bold text-zinc-600 dark:text-zinc-400 shrink-0 group-hover:bg-amber-50 dark:group-hover:bg-amber-500/20 group-hover:text-amber-600 dark:group-hover:text-amber-400 group-hover:border-amber-200 dark:group-hover:border-amber-500/30 transition-colors uppercase">
-                {lead.name.charAt(0)}
+                {(lead.name || lead.email || 'Submission').charAt(0)}
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
-                  {lead.name}
+                  {lead.name || lead.email || 'Submission'}
                 </p>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate transition-colors">
-                  {lead.email}
+                  {lead.email || 'No email'}
                 </p>
               </div>
               <div className="flex flex-col items-end gap-1">

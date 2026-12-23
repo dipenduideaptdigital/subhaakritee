@@ -76,7 +76,8 @@ const PreviewPage = () => {
         setData(normalizedData);
         setPageFooter?.({
           locationKey: location.key,
-          scope: !isBlog && getCmsPageType(res.data.page) === 'landing' ? 'landing' : 'normal'
+          scope: !isBlog && getCmsPageType(res.data.page) === 'landing' ? 'landing' : 'normal',
+          data: !isBlog && getCmsPageType(res.data.page) === 'landing' ? res.data.page.content?.footer : undefined
         });
         document.title = `[PREVIEW] ${normalizedData.title} | Subhaakritee`;
       } catch (err) {

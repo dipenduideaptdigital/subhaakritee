@@ -1,7 +1,5 @@
-import React, { useState } from 'react';
-import { ChevronRight, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
-import { useGoogleReCaptcha } from 'react-google-recaptcha-v3';
-import apiClient from '../../api/client';
+import React from 'react';
+import DynamicFormRenderer from '../dynamic-forms/DynamicFormRenderer';
 import { resolveAssetUrl } from '../../utils/assetResolver';
 import OfficeNetwork from './OfficeNetwork';
 
@@ -21,76 +19,9 @@ const ContactInfoBlock = ({
   contactInformationDescription,
   contactPhones,
   contactEmails,
-  websiteUrl
+  websiteUrl,
+  preview = false
 }) => {
-  const { executeRecaptcha } = useGoogleReCaptcha();
-  const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
-    email: '',
-    contactNo: '',
-    message: ''
-  });
-  const [status, setStatus] = useState({ loading: false, success: false, error: null });
-
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    if (formData.message.trim().length < 2) {
-      setStatus({
-        loading: false,
-        success: false,
-        error: "Please enter at least 2 characters in your message."
-      });
-      return;
-    }
-    
-    if (!formId) {
-      setStatus({ loading: false, success: false, error: 'Configuration Error: No active Form ID is linked to this block.' });
-      return;
-    }
-
-    if (!executeRecaptcha) {
-      setStatus({ loading: false, success: false, error: 'Security verification is loading. Please try again in a moment.' });
-      return;
-    }
-
-    setStatus({ loading: true, success: false, error: null });
-
-    try {
-      const recaptchaToken = await executeRecaptcha('contact_info');
-
-      const fullName = `${formData.firstName} ${formData.lastName}`.trim();
-      const payload = {
-        name: fullName,
-        email: formData.email,
-        phone: formData.contactNo,
-        message: formData.message.trim(),
-        formId: formId,
-        sourcePage: window.location.pathname,
-        recaptchaToken
-      };
-
-      await apiClient.post('/contacts/submit', payload);
-
-      setStatus({ loading: false, success: true, error: null });
-      setFormData({ firstName: '', lastName: '', email: '', contactNo: '', message: '' });
-      
-      setTimeout(() => setStatus(prev => ({ ...prev, success: false })), 5000);
-    } catch (err) {
-      console.error('Form submission failed:', err);
-      setStatus({ 
-        loading: false, 
-        success: false, 
-        error: err.response?.data?.message || 'Something went wrong. Please try again later.' 
-      });
-    }
-  };
-
   // Iframe URL Extractor
   const getSafeMapUrl = (input) => {
     if (!input) return '';
@@ -180,77 +111,7 @@ const ContactInfoBlock = ({
             />
           </div>
           <div className="bg-white fadeInRight flex flex-col justify-center h-full">
-            <form onSubmit={handleSubmit} className="flex flex-col space-y-5 md:space-y-6">
-              
-              {status.success && (
-                <div className="bg-emerald-50 text-emerald-700 p-4 rounded-xl flex items-center gap-3 text-sm font-medium">
-                  <CheckCircle className="w-5 h-5 text-emerald-500" />
-                  Your message has been sent successfully. We will get back to you soon!
-                </div>
-              )}
-
-              {status.error && (
-                <div className="bg-red-50 text-red-700 p-4 rounded-xl flex items-center gap-3 text-sm font-medium">
-                  <AlertCircle className="w-5 h-5 text-red-500" />
-                  {status.error}
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6">
-                <div className="flex flex-col text-left">
-                  <label className="text-sm font-medium text-gray-700 mb-2">First name</label>
-                  <input type="text" name="firstName" value={formData.firstName} onChange={handleChange} placeholder="First name" required disabled={status.loading}
-                    className="w-full bg-white text-gray-900 px-5 border border-gray-300 outline-none placeholder:text-gray-400 placeholder:font-light focus:border-[#ffc300] transition-colors text-sm disabled:opacity-50" 
-                    style={{ height: '48.4px', borderRadius: '20px' }} />
-                </div>
-                <div className="flex flex-col text-left">
-                  <label className="text-sm font-medium text-gray-700 mb-2">Last name</label>
-                  <input type="text" name="lastName" value={formData.lastName} onChange={handleChange} placeholder="Last name" required disabled={status.loading}
-                    className="w-full bg-white text-gray-900 px-5 border border-gray-300 outline-none placeholder:text-gray-400 placeholder:font-light focus:border-[#ffc300] transition-colors text-sm disabled:opacity-50" 
-                    style={{ height: '48.4px', borderRadius: '20px' }} />
-                </div>
-              </div>
-
-              <div className="flex flex-col text-left">
-                <label className="text-sm font-medium text-gray-700 mb-2">Email</label>
-                <input type="email" name="email" value={formData.email} onChange={handleChange} placeholder="you@gmail.com" required disabled={status.loading}
-                  className="w-full bg-white text-gray-900 px-5 border border-gray-300 outline-none placeholder:text-gray-400 placeholder:font-light focus:border-[#ffc300] transition-colors text-sm disabled:opacity-50" 
-                  style={{ height: '48.4px', borderRadius: '20px' }} />
-              </div>
-
-              <div className="flex flex-col text-left">
-                <label className="text-sm font-medium text-gray-700 mb-2">Contact No.</label>
-                <input type="tel" name="contactNo" value={formData.contactNo} onChange={handleChange} placeholder="No." required disabled={status.loading}
-                  className="w-full bg-white text-gray-900 px-5 border border-gray-300 outline-none placeholder:text-gray-400 placeholder:font-light focus:border-[#ffc300] transition-colors text-sm appearance-none disabled:opacity-50"
-                  style={{ height: '48.4px', borderRadius: '20px' }} />
-              </div>
-
-              <div className="flex flex-col text-left">
-                <label className="text-sm font-medium text-gray-700 mb-2">Message</label>
-                <textarea name="message" value={formData.message} onChange={handleChange} placeholder="Write your message..." required minLength={2} maxLength={5000} rows="5" disabled={status.loading}
-                  className="w-full bg-white text-gray-900 px-5 py-4 border border-gray-300 outline-none placeholder:text-gray-400 placeholder:font-light focus:border-[#ffc300] transition-colors text-sm resize-y min-h-[120px] disabled:opacity-50"
-                  style={{ borderRadius: '20px' }}
-                ></textarea>
-              </div>
-
-              <div className="pt-2 flex flex-col md:flex-row items-center justify-between gap-4">
-                <button type="submit" disabled={status.loading} className="group inline-flex items-center justify-between w-fit border border-gray-300 hover:border-gray-400 bg-white rounded-full transition-all duration-300 pl-8 pr-2 py-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed shadow-[0_4px_12px_rgba(0,0,0,0.02)]">
-                  <span className="text-sm font-bold text-gray-800 pr-10">
-                    {status.loading ? 'Sending...' : 'Send Message'}
-                  </span>
-                  <div className="w-9 h-9 rounded-full bg-[#ffc300] flex items-center justify-center text-black transition-transform group-hover:scale-105 shrink-0">
-                    {status.loading ? <Loader2 className="w-4.5 h-4.5 animate-spin" /> : <ChevronRight className="w-5 h-5" />}
-                   </div>
-                </button>
-                
-                {/* Google Compliance Text */}
-                <p className="text-[10px] text-gray-400 text-center md:text-right max-w-[200px]">
-                  This site is protected by reCAPTCHA and the Google 
-                  <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer" className="text-blue-500 hover:underline mx-1">Privacy Policy</a> and 
-                  <a href="https://policies.google.com/terms" target="_blank" rel="noreferrer" className="text-blue-500 hover:underline mx-1">Terms of Service</a> apply.
-                </p>
-              </div>
-            </form>
+            <DynamicFormRenderer formId={formId || undefined} preview={preview} />
           </div>
         </div>
       </div>

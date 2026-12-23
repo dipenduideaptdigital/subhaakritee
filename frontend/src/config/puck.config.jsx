@@ -13,6 +13,7 @@ import HappyCustomers from '../components/landing-design-2/HappyCustomers';
 import TestimonialsTwo from '../components/landing-design-2/TestimonialsTwo';
 import CtaSectionTwo from '../components/landing-design-2/CtaSectionTwo';
 import ContactFormBlock from '../components/blocks/ContactFormBlock';
+import PublishedFormSelect from '../components/dynamic-forms/PublishedFormSelect';
 import ImageField from '../components/admin/ImageField';
 import ServiceBannerBlock from '../components/blocks/ServiceBannerBlock';
 import ServiceDetailsBlock from '../components/blocks/ServiceDetailsBlock';
@@ -451,13 +452,13 @@ export const puckConfig = {
     },
     contactForm: {
       fields: {
-        formId: { type: "text" },
+        formId: { type: "custom", render: ({ value, onChange }) => <PublishedFormSelect value={value} onChange={onChange} /> },
         formTitle: { type: "text" },
         submitButtonText: { type: "text" },
         redirectPath: { type: "text" }
       },
-      defaultProps: { formId: '', formTitle: 'Get in Touch', submitButtonText: 'Submit Inquiry', redirectPath: '' },
-      render: (props) => <ContactFormBlock data={props} />
+      defaultProps: { formId: '', formTitle: 'Get in Touch', submitButtonText: '', redirectPath: '' },
+      render: (props) => <ContactFormBlock data={props} preview />
     },
     richText: {
       fields: { 
@@ -657,7 +658,7 @@ export const puckConfig = {
         supportEmail: { type: "text" },
         workspaceImage: { type: "custom", render: ({ value, name, onChange }) => <ImageField value={value} onChange={onChange} /> },
         mapIframeUrl: { type: "textarea" },
-        formId: { type: "text" },
+        formId: { type: "custom", render: ({ value, onChange }) => <PublishedFormSelect value={value} onChange={onChange} allowDefault /> },
 
         // Office Network Settings
         showOfficeNetwork: {
@@ -772,7 +773,7 @@ export const puckConfig = {
         supportEmail: 'Subhaakritee@Hotmail.Com',
         workspaceImage: '',
         mapIframeUrl: 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3684.2750390190535!2d88.4239845759714!3d22.568803433116515!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a0275adab7574c3%3A0xc34375b42d334df5!2sSubhaakritee!5e0!3m2!1sen!2sin!4v1709123456789!5m2!1sen!2sin', // Default Google Map URL
-        formId: 'cmqzjpzfz0000t00s7pd31okk',
+        formId: '',
 
         showOfficeNetwork: true,
 
@@ -825,7 +826,7 @@ export const puckConfig = {
 
         websiteUrl: "https://www.subhaakritee.com"
       },
-      render: (props) => props.isVisible === false ? <div className="p-6 bg-red-50 text-red-500 text-center font-bold border-2 border-red-200 border-dashed rounded-xl">Hidden: Contact Info Section</div> : <ContactInfoBlock {...props} />
+      render: (props) => props.isVisible === false ? <div className="p-6 bg-red-50 text-red-500 text-center font-bold border-2 border-red-200 border-dashed rounded-xl">Hidden: Contact Info Section</div> : <ContactInfoBlock {...props} preview />
     },
 
     aboutBanner: {
