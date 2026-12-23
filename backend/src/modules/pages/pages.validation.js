@@ -11,6 +11,7 @@ const RESERVED_SLUGS = [
 // Dynamic system design layout templates routing blocks
 export const ALLOWED_TEMPLATES = [
   "default",
+  "site-page",
   "landing-page",
   "service-page",
   "contact-page",

@@ -37,6 +37,12 @@ const PageEditor = () => {
   const isServicesMode = location.pathname.includes('/admin/services');
   const backPath = isServicesMode ? '/admin/services' : (isSitePagesMode ? '/admin/site-pages' : '/admin/pages');
 
+  const createTemplate = isServicesMode
+    ? 'service-page'
+    : isSitePagesMode
+      ? 'site-page'
+      : 'landing-page';
+
   const [loading, setLoading] = useState(isEditMode);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
@@ -87,7 +93,7 @@ const PageEditor = () => {
     slug: '',
     excerpt: '',
     status: 'DRAFT',
-    template: isServicesMode && !isEditMode ? 'service-page' : 'default', 
+    template: isEditMode ? 'default' : createTemplate, 
     content: { blocks: [] },
     metaTitle: '', metaDescription: '', metaKeywords: '',
     includeInSitemap: true, noIndex: false, noFollow: false,
@@ -441,6 +447,10 @@ const PageEditor = () => {
     const contactError = contactBlockError(formData.content?.blocks);
     if (contactError) { setError(contactError); return; }
     const payload = { ...formData };
+
+    if (!isEditMode) {
+      payload.template = createTemplate;
+    }
     
     if (isServicesMode) {
       if (payload.slug && !payload.slug.startsWith('services/')) {
@@ -508,8 +518,9 @@ const PageEditor = () => {
     setError(null);
     try {
       const slug = formData.slug || formData.title.toLowerCase().trim().replace(/&/g, 'and').replace(/\s+/g, '-').replace(/[^a-z0-9-/]+/g, '');
-      const landing = !isSitePagesMode && !isServicesMode &&
-        getCmsPageType({ ...formData, slug, fullPath: '/' + slug }) === 'landing';
+      const landing = isEditMode
+        ? getCmsPageType({ ...formData, slug, fullPath: '/' + slug }) === 'landing'
+        : createTemplate === 'landing-page';
       let landingFooter;
       if (landing) {
         if (hasPageFooter(formData.content)) {
@@ -568,6 +579,10 @@ const PageEditor = () => {
       if (contactError) { setError(contactError); return; }
 
       const payload = { ...formData, content: updatedContent };
+
+      if (!isEditMode) {
+        payload.template = createTemplate;
+      }
       if (isServicesMode) {
         if (payload.slug && !payload.slug.startsWith('services/')) {
           payload.slug = `services/${payload.slug}`;

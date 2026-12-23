@@ -6,6 +6,12 @@ const coreSiteSlugs = new Set([
 ]);
 
 export const isLandingPage = page => {
+  if (
+    page?.template === 'service-page' ||
+    page?.template === 'site-page'
+  ) return false;
+
+  if (page?.template === 'landing-page') return true;
   const slug = (page?.slug || '').toLowerCase().trim();
   const path = (page?.fullPath || '').toLowerCase().trim();
   return slug !== 'services' && slug !== 'service' &&
