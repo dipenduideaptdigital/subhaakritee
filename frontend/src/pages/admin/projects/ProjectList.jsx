@@ -83,7 +83,7 @@ const ProjectList = () => {
         </div>
         
         <Can permission="project.create">
-          <Link to="/admin/projects/create" className="px-5 py-2.5 bg-blue-600 dark:bg-indigo-600 text-white rounded-xl font-medium hover:bg-blue-700 dark:hover:bg-indigo-500 flex items-center gap-2 transition-colors shadow-sm">
+          <Link to="/admin/projects/create" className="px-5 py-2.5 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 flex items-center gap-2 transition-colors shadow-sm">
             <Plus className="w-4 h-4" /> Add Project
           </Link>
         </Can>

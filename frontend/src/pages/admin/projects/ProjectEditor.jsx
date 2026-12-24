@@ -155,7 +155,7 @@ const ProjectEditor = () => {
           </select>
 
           <Can permission={isEditMode ? 'project.edit' : 'project.create'}>
-            <button type="submit" disabled={saving} className="h-[42px] px-6 bg-indigo-600 text-white rounded-xl flex items-center gap-2 hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-70 cursor-pointer text-sm font-medium">
+            <button type="submit" disabled={saving} className="h-[42px] px-6 bg-blue-600 text-white rounded-xl flex items-center gap-2 hover:bg-blue-700 transition-colors shadow-sm disabled:opacity-70 cursor-pointer text-sm font-medium">
               {saving ? <div className="w-4 h-4 border-2 border-t-transparent border-white rounded-full animate-spin"></div> : <Save className="w-4 h-4" />} 
               Save
             </button>

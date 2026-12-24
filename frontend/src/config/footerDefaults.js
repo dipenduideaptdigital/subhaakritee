@@ -1,6 +1,7 @@
 // These are the existing normal footer's visual defaults, not a global setting.
 export const defaultFooterData = {
   description: 'We transform your vision into beautifully crafted spaces.',
+  locationHeading: 'Kolkata',
   address: 'Office: AG 40 , Sector II, Salt Lake City,\nKolkata: 700091',
   phone: '+91 9831-637-409',
   phone2: '',
@@ -65,7 +66,7 @@ export const isSafeFooterLink = (value, externalOnly = false) => {
 // New landing pages inherit the exact *rendered* normal footer by default.
 export function snapshotFromNormal(content = {}) {
   const snapshot = makeFooterSnapshot(content);
-  for (const key of ['description', 'address', 'phone', 'email', 'instagram', 'twitter', 'facebook', 'linkedin', 'linksTitle1', 'linksTitle2', 'copyrightText']) {
+  for (const key of ['description', 'locationHeading', 'address', 'phone', 'email', 'instagram', 'twitter', 'facebook', 'linkedin', 'linksTitle1', 'linksTitle2', 'copyrightText']) {
     snapshot[key] = snapshot[key] || defaultFooterData[key];
   }
   // Existing normal Footer does not display secondary phone/email.

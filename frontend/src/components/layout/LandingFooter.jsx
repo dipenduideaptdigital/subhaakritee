@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { FaInstagram, FaTwitter, FaFacebookF } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import apiClient from '../../api/client';
+import { defaultFooterData } from '../../config/footerDefaults';
 
 const LandingFooter = () => {
   const [footerData, setFooterData] = useState(null);
@@ -34,6 +35,7 @@ const LandingFooter = () => {
     { label: "Hotel Interior And Architecture Designer", url: "#" }
   ];
 
+  const locationHeading = footerData?.locationHeading?.trim() || defaultFooterData.locationHeading;
   const address = footerData?.address || "Office: AG 40 , Sector II, Salt Lake City, Kolkata: 700091";
   const email = footerData?.email || "Info@Subhaakritee.Com";
   const email2 = footerData?.email2 || "Subhaakritee@Hotmail.Com";
@@ -102,7 +104,7 @@ const LandingFooter = () => {
           {/* Column 3: Contact Info */}
           <div className="flex flex-col">
             <div className="mb-10">
-              <h3 className="text-xl font-bold text-black mb-4">Kolkata</h3>
+              <h3 className="text-xl font-bold text-black mb-4">{locationHeading}</h3>
               <div className="space-y-3 text-[#555] text-[14px] whitespace-pre-line">
                 <p>{address}</p>
                 <p>E-Mail: {email}</p>

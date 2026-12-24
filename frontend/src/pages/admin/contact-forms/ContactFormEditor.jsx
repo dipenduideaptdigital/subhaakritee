@@ -7,7 +7,7 @@ import BuilderCanvas from '../../../components/dynamic-forms/BuilderCanvas';
 import DynamicField from '../../../components/dynamic-forms/DynamicField';
 import { FieldProperties, FormProperties } from '../../../components/dynamic-forms/FieldProperties';
 import { blankForm, editorForm, errorMessage, FIELD_TYPES, makeField, duplicateField, validateForm, savePayload } from '../../../components/dynamic-forms/formUtils';
-import { panel, input, primary, secondary, Loading, Notice, Status, AdminLabel } from '../../../components/dynamic-forms/AdminUi';
+import { panel, input, secondary, Loading, Notice, Status, AdminLabel } from '../../../components/dynamic-forms/AdminUi';
 
 export default function ContactFormEditor() {
   const { id } = useParams();
@@ -100,7 +100,14 @@ function FormEditor({ id }) {
       <div className="flex flex-wrap gap-2">
         <button type="button" className={secondary} onClick={() => setPreview(value => !value)}><Eye className="w-4 h-4"/>{preview ? 'Back to builder' : 'Preview'}</button>
         <button type="button" disabled={disabled} onClick={() => save('DRAFT')} className={secondary}><Save className="w-4 h-4"/>{saving ? 'Saving…' : 'Save draft'}</button>
-        <button type="button" disabled={disabled} onClick={() => save('PUBLISHED')} className={primary}>{saving ? 'Saving…' : form.status === 'PUBLISHED' ? 'Save changes' : 'Publish'}</button>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => save('PUBLISHED')}
+          className="inline-flex items-center justify-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {saving ? 'Saving…' : form.status === 'PUBLISHED' ? 'Save changes' : 'Publish'}
+        </button>
       </div>
     </header>
     <Notice message={notice?.text} success={notice?.success}/>
