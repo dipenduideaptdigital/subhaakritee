@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Settings, Plus, Trash2, Mail, Phone, MapPin, ArrowLeftRight, GripVertical } from 'lucide-react';
 import { footerLegalLinkFields } from '../../config/footerLegalLinks';
+import { defaultFooterData } from '../../config/footerDefaults';
 
 const defaultColumns = [
   { linksKey: 'links2', titleKey: 'linksTitle2' },
@@ -215,6 +216,19 @@ const FooterCustomization = ({
 
         <div className="p-8 space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <label className="block md:col-span-2">
+              <span className="mb-2 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Location Heading</span>
+              <input
+                type="text"
+                name="locationHeading"
+                value={footerData.locationHeading ?? defaultFooterData.locationHeading}
+                placeholder={defaultFooterData.locationHeading}
+                maxLength={100}
+                onChange={onChange}
+                className="w-full px-4 py-3 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:focus:ring-emerald-400/20 focus:border-emerald-500 dark:focus:border-emerald-400 focus:bg-white dark:focus:bg-zinc-900 transition-all text-sm"
+              />
+            </label>
+
             <div className="md:col-span-2">
               <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2 transition-colors">Address Info</label>
               <textarea

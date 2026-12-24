@@ -20,7 +20,7 @@ function validateFooter(data) {
       if (link.url && !isSafeFooterLink(link.url)) return 'Enter a safe URL for every navigation link.';
     }
   }
-  const limits = {description: 1000, address: 500, phone: 100, phone2: 100, email: 100, email2: 100, instagram: 255, twitter: 255, facebook: 255, linkedin: 255, copyrightText: 255, developerCreditUrl: 255, privacyPolicyName: 100, termsAndConditionsName: 100, privacyPolicyUrl: 2048, termsAndConditionsUrl: 2048, linksTitle1: 100, linksTitle2: 100};
+  const limits = {description: 1000, locationHeading: 100, address: 500, phone: 100, phone2: 100, email: 100, email2: 100, instagram: 255, twitter: 255, facebook: 255, linkedin: 255, copyrightText: 255, developerCreditUrl: 255, privacyPolicyName: 100, termsAndConditionsName: 100, privacyPolicyUrl: 2048, termsAndConditionsUrl: 2048, linksTitle1: 100, linksTitle2: 100};
   for (const [key, max] of Object.entries(limits)) {
     if (data[key].length > max) return key + ' exceeds ' + max + ' characters.';
   }

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { mediaApi } from '../../../api/media';
 import { resolveAssetUrl } from '../../../utils/assetResolver';
 import { 
-  Upload, Search, Copy, Trash2, X, Image as ImageIcon, 
+  Upload, Search, Copy, X, Image as ImageIcon,
   CheckCircle, Loader2, ArrowLeft, ArrowRight
 } from 'lucide-react';
 import { Can } from '../../../components/shared/Can';
@@ -264,11 +264,13 @@ const MediaLibrary = () => {
 
               <Can permission="media.delete">
                 <div className="mt-8 pt-6 border-t border-zinc-200 dark:border-zinc-800">
-                  <button 
+                  <button
+                    type="button"
                     onClick={() => handleDelete(selectedMedia.id)}
-                    className="text-red-600 dark:text-red-500 hover:text-red-700 dark:hover:text-red-400 text-sm font-medium flex items-center gap-2 hover:underline transition-colors"
+                    title="Delete Permanently"
+                    className="inline-flex items-center justify-center rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700"
                   >
-                    <Trash2 className="w-4 h-4" /> Delete Permanently
+                    Delete
                   </button>
                 </div>
               </Can>

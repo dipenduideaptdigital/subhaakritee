@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import logo from '../../assets/logos/logo2.svg';
 import apiClient from '../../api/client';
 import { footerLegalLinkFields } from '../../config/footerLegalLinks';
-import { isSafeFooterLink } from '../../config/footerDefaults';
+import { defaultFooterData, isSafeFooterLink } from '../../config/footerDefaults';
 
 const defaultCompanyLinks = [
   { label: "About Us", url: "/about" },
@@ -47,6 +47,7 @@ const Footer = ({ data, preview = false }) => {
   }, [hasSnapshot]);
 
   const description = footerData?.description || "We transform your vision into beautifully crafted spaces.";
+  const locationHeading = footerData?.locationHeading?.trim() || defaultFooterData.locationHeading;
   const address = footerData?.address || "Office: AG 40 , Sector II, Salt Lake City,\nKolkata: 700091";
   const formattedAddress = address.replace(/\n/g, ' ');
   const phone = footerData?.phone || "+91 9831-637-409";
@@ -134,7 +135,7 @@ const Footer = ({ data, preview = false }) => {
             </p>
             
             <div className="space-y-1 sm:space-y-1.5 shrink-0 mb-5">
-              <h4 className="text-xs sm:text-sm font-semibold tracking-wider text-gray-200 uppercase">Kolkata</h4>
+              <h4 className="text-xs sm:text-sm font-semibold tracking-wider text-gray-200 uppercase">{locationHeading}</h4>
               <p className="text-gray-400 text-xs leading-relaxed max-w-[240px] font-light">
                 {formattedAddress}
               </p>

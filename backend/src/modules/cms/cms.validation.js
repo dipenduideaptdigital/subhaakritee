@@ -348,6 +348,7 @@ const footerLegalUrl = z.string().trim().max(2048).pipe(
 export const footerSchema = z.object({
   content: z.object({
     description: z.string().max(1000).optional(),
+    locationHeading: z.string().trim().max(100).optional(),
     address: z.string().max(500).optional(),
     phone: z.string().max(100).optional(),
     phone2: z.string().max(100).optional(),
