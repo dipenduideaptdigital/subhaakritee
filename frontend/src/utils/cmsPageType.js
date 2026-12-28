@@ -7,12 +7,18 @@ const coreSiteSlugs = new Set([
   'privacy', 'privacy-policy', 'terms', 'terms-and-conditions',
 ]);
 
+export function getPageDisplayPath(page) {
+  const path = page.fullPath || `/${page.slug || ''}`;
+  return page.deletedAt ? path.replace(/__deleted__\d+$/, '') : path;
+}
+
 export function getCmsPageType(page) {
   if (page.template === 'service-page') return 'service';
   if (page.template === 'site-page') return 'site';
   if (page.template === 'landing-page') return 'landing';
-  const slug = (page.slug || '').toLowerCase().trim();
-  const path = (page.fullPath || '').toLowerCase().trim();
+  const rawSlug = (page.slug || '').toLowerCase().trim();
+  const slug = page.deletedAt ? rawSlug.replace(/__deleted__\d+$/, '') : rawSlug;
+  const path = getPageDisplayPath(page).toLowerCase().trim();
 
   if (slug === 'services' || slug === 'service' || path.startsWith('/services') || page.template === 'service-page') {
     return 'service';

@@ -15,4 +15,7 @@ router.get("/:id", requirePermission("project.view"), validate(validation.projec
 router.patch("/:id", requirePermission("project.edit"), validate(validation.projectIdParamSchema, "params"), validate(validation.updateProjectSchema, "body"), controller.updateProjectController);
 router.delete("/:id", requirePermission("project.delete"), validate(validation.projectIdParamSchema, "params"), controller.deleteProjectController);
 
+router.post("/:id/restore", requirePermission("project.edit"), validate(validation.projectIdParamSchema, "params"), controller.restoreTrashedProjectController);
+router.delete("/:id/permanent", requirePermission("project.delete"), validate(validation.projectIdParamSchema, "params"), controller.permanentlyDeleteProjectController);
+
 export default router;

@@ -46,6 +46,7 @@ export const serializePage = (page, context = "admin") => {
       authorId: page.authorId,
       updatedById: page.updatedById,
       deletedAt: page.deletedAt,
+      scheduledUpdateAt: page.scheduledUpdateAt,
       ogImageId: page.ogImageId, 
       
       author: page.author ? { id: page.author.id, name: page.author.name, email: page.author.email } : null,

@@ -44,8 +44,9 @@ export const getProjects = async (query) => {
   const { page, limit, search, category, status, sortBy, sortOrder } = query;
   const skip = (page - 1) * limit;
 
-  const where = {};
-  if (status) where.status = status;
+  const isTrashed = status === "TRASHED";
+  const where = { deletedAt: isTrashed ? { not: null } : null };
+  if (status && !isTrashed) where.status = status;
   if (category && category !== 'All') where.category = category;
   if (search) {
     where.OR = [
@@ -55,7 +56,7 @@ export const getProjects = async (query) => {
     ];
   }
 
-  const orderBy = { [sortBy]: sortOrder };
+  const orderBy = isTrashed ? [{ deletedAt: "desc" }, { id: "desc" }] : [{ [sortBy]: sortOrder }, { id: "desc" }];
   const { projects, total } = await repository.findAll({ skip, take: limit, where, orderBy });
 
   return {
@@ -93,6 +94,12 @@ export const updateProject = async (id, data) => {
 };
 
 export const deleteProject = async (id) => {
-  await getProjectById(id); 
-  return repository.deleteById(id);
+  const project = await getProjectById(id);
+  return repository.softDeleteProject(project);
+};
+
+export const restoreProjectFromTrash = async (id) => repository.restoreTrashedProject(id);
+
+export const permanentlyDeleteProject = async (id) => {
+  await repository.permanentlyDeleteTrashedProject(id);
 };

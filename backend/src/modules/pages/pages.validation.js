@@ -191,7 +191,7 @@ export const pageQuerySchema = z.object({
   page: z.coerce.number().int().min(1, "Page tracking parameter must remain greater than 0").default(1),
   limit: z.coerce.number().int().min(1, "Pagination capacity constraint limit must register at least 1 data node").max(100, "Maximum network extraction block limit is capped at 100 records buffer").default(100),
   search: z.string().trim().optional(),
-  status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED", "SCHEDULED"]).optional(),
+  status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED", "SCHEDULED", "TRASHED"]).optional(),
   template: z.enum(ALLOWED_TEMPLATES).optional(), 
   authorId: z.string().cuid("Invalid corporate author query sequence filter constraint token").optional(),
   parentId: z.string().cuid("Invalid branch structural parent filter query identity token parameter").optional().nullable(), 

@@ -28,7 +28,17 @@ export const updateBlogPostController = asyncHandler(async (req, res) => {
 
 export const deleteBlogPostController = asyncHandler(async (req, res) => {
   await blogService.deleteBlog(req.params.id, req.user.id, req.user.systemRole?.slug, req.user.permissions);
-  sendResponse({ res, statusCode: StatusCodes.OK, message: "Archived." });
+  sendResponse({ res, statusCode: StatusCodes.OK, message: "Blog moved to trash." });
+});
+
+export const restoreTrashedBlogController = asyncHandler(async (req, res) => {
+  const blog = await blogService.restoreBlogFromTrash(req.params.id, req.user.id, req.user.systemRole?.slug, req.user.permissions);
+  sendResponse({ res, statusCode: StatusCodes.OK, message: "Blog restored as draft", data: blog });
+});
+
+export const permanentlyDeleteBlogController = asyncHandler(async (req, res) => {
+  await blogService.permanentlyDeleteBlog(req.params.id, req.user.id, req.user.systemRole?.slug, req.user.permissions);
+  sendResponse({ res, statusCode: StatusCodes.OK, message: "Blog permanently deleted" });
 });
 
 export const getBlogPreviewStatusController = asyncHandler(async (req, res) => {

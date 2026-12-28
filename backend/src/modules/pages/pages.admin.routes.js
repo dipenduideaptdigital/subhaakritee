@@ -87,4 +87,17 @@ router.delete(
   controller.deletePageController
 );
 
+router.post(
+  "/:id/restore",
+  requirePermission("page.edit"),
+  validate(pageIdParamSchema, "params"),
+  controller.restoreTrashedPageController
+);
+router.delete(
+  "/:id/permanent",
+  requirePermission("page.delete"),
+  validate(pageIdParamSchema, "params"),
+  controller.permanentlyDeletePageController
+);
+
 export default router;

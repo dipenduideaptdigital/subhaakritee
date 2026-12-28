@@ -25,6 +25,15 @@ export const pagesApi = {
     const response = await apiClient.delete(`/admin/pages/${id}`);
     return response.data;
   },
+  restorePage: async (id) => {
+    const response = await apiClient.post(`/admin/pages/${id}/restore`);
+    return response.data;
+  },
+
+  permanentlyDeletePage: async (id) => {
+    const response = await apiClient.delete(`/admin/pages/${id}/permanent`);
+    return response.data;
+  },
 
   getPublicPages: async (params = {}) => {
     const response = await apiClient.get('/pages', { params });

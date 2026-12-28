@@ -1,9 +1,29 @@
 import { StatusCodes } from "http-status-codes";
 import { ZodError } from "zod";
+import { logger } from "../../config/logger.js";
 
 export const globalErrorHandler = (err, req, res, next) => {
   if (res.headersSent) {
     return next(err);
+  }
+
+  if (req.method === "POST" && req.originalUrl.startsWith("/api/v1/uploads/")) {
+    logger.warn({
+      requestId: req.id,
+      contentType: req.headers["content-type"],
+      contentLength: req.headers["content-length"],
+      code: err.code,
+      type: err.type,
+      statusCode: err.statusCode || err.status,
+      reason: err.message,
+    }, "Upload request failed");
+  }
+
+  if (err.code === "LIMIT_FILE_SIZE") {
+    return res.status(413).json({
+      success: false,
+      message: "Image exceeds the 10 MB per-file upload limit.",
+    });
   }
 
   // Handle Zod validation errors

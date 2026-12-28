@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { blogsApi } from '../../../api/blogs';
+import { useAdminContentList } from '../../../hooks/useAdminContentList';
+import TrashRowActions from '../../../components/admin/TrashRowActions';
 import Can from '../../../components/shared/Can';
 import { 
   FileText, Plus, Edit3, Trash2, Search, 
@@ -13,10 +15,10 @@ const TABS = [
   { id: 'PUBLISHED', label: 'Published', icon: CheckCircle },
   { id: 'DRAFT', label: 'Drafts', icon: FileEdit },
   { id: 'SCHEDULED', label: 'Scheduled', icon: Clock },
-  { id: 'ARCHIVED', label: 'Archived', icon: Archive }
+  { id: 'ARCHIVED', label: 'Archived', icon: Archive },
+  { id: 'TRASHED', label: 'Trashed', icon: Trash2 }
 ];
 
-// --- Real-Time Countdown Component for Scheduled Blogs ---
 const CountdownTimer = ({ targetDate }) => {
   const [timeLeft, setTimeLeft] = useState('');
 
@@ -61,51 +63,56 @@ const CountdownTimer = ({ targetDate }) => {
 };
 
 const BlogList = () => {
-  const [blogs, setBlogs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeTab, setActiveTab] = useState('ALL');
   const [isDeleting, setIsDeleting] = useState(null);
-
-  useEffect(() => {
-    fetchBlogs();
-  }, []);
-
-  const fetchBlogs = async () => {
-    try {
-      setLoading(true);
-      const data = await blogsApi.getAdminBlogs({ limit: 50 }); 
-      setBlogs(data.data || []);
-      setError(null);
-    } catch (err) {
-      console.error('Failed to fetch blogs:', err);
-      setError('Failed to load blogs. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const isTrash = activeTab === 'TRASHED';
+  const { records: blogs, loading, error, reload: fetchBlogs } = useAdminContentList(blogsApi.getAdminBlogs, isTrash);
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this blog post?')) return;
+    if (isDeleting || !window.confirm('Move this blog to Trash? You can restore it later.')) return;
     try {
       setIsDeleting(id);
       await blogsApi.deleteBlogPost(id);
-      setBlogs(blogs.filter(blog => blog.id !== id));
+      fetchBlogs();
     } catch (err) {
-      alert('Failed to delete blog.');
+      alert(err.response?.data?.message || 'Failed to move blog to Trash.');
+    } finally {
+      setIsDeleting(null);
+    }
+  };
+
+  const handleTrashAction = async (id, action) => {
+    if (isDeleting) return;
+    const restoring = action === 'restore';
+    const message = restoring
+      ? 'Restore this blog as a draft? It will not go live automatically.'
+      : 'Permanently delete this blog? This also removes its related records and cannot be undone.';
+    if (!window.confirm(message)) return;
+    try {
+      setIsDeleting(id);
+      if (restoring) await blogsApi.restoreBlogPost(id);
+      else await blogsApi.permanentlyDeleteBlogPost(id);
+      fetchBlogs();
+    } catch (err) {
+      alert(err.response?.data?.message || 'Unable to complete this Trash action.');
     } finally {
       setIsDeleting(null);
     }
   };
 
   const filteredBlogs = blogs.filter(blog => {
-    const matchesTab = activeTab === 'ALL' ? true : blog.status === activeTab;
+    const matchesTab = isTrash
+      ? Boolean(blog.deletedAt)
+      : !blog.deletedAt && (activeTab === 'ALL' || blog.status === activeTab);
     const matchesSearch = blog.title?.toLowerCase().includes(searchTerm.toLowerCase());
     return matchesTab && matchesSearch;
   });
 
   const getStatusBadge = (blog) => {
+    if (blog.deletedAt) {
+      return <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-semibold uppercase bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300"><Trash2 className="w-3 h-3" /> Trashed</span>;
+    }
     let badge = null;
     switch (blog.status) {
       case 'PUBLISHED': 
@@ -178,6 +185,7 @@ const BlogList = () => {
             <button 
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
+              disabled={Boolean(isDeleting)}
               className={`py-3.5 text-xs font-semibold uppercase tracking-wider border-b-2 transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer ${
                 activeTab === tab.id 
                   ? 'border-zinc-950 dark:border-white text-zinc-950 dark:text-white font-bold' 
@@ -252,29 +260,40 @@ const BlogList = () => {
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                     <div className="flex items-center justify-end gap-2">
                       
-                      <Can permission="blog.preview">
-                        <a href={`/blog/${blog.slug}`} target="_blank" rel="noopener noreferrer" className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-lg transition-colors" title="Preview Article">
-                          <ExternalLink className="w-4 h-4" />
-                        </a>
-                      </Can>
-
-                      <Can permission="blog.edit">
-                        <Link to={`/admin/blogs/edit/${blog.id}`} className="p-2 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 rounded-lg transition-colors" title="Edit Article">
-                          <Edit3 className="w-4 h-4" />
-                        </Link>
-                      </Can>
-
-                      <Can permission="blog.delete">
-                        <button onClick={() => handleDelete(blog.id)} disabled={isDeleting === blog.id} className="p-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors disabled:opacity-50" title="Delete Article">
-                          {isDeleting === blog.id ? <div className="w-4 h-4 border-2 border-red-600 dark:border-red-400 border-t-transparent rounded-full animate-spin"></div> : <Trash2 className="w-4 h-4" />}
-                        </button>
-                      </Can>
+                      {blog.deletedAt ? (
+                        <TrashRowActions
+                          permissionPrefix="blog"
+                          onRestore={() => handleTrashAction(blog.id, 'restore')}
+                          onPermanentDelete={() => handleTrashAction(blog.id, 'permanent')}
+                          disabled={Boolean(isDeleting)}
+                        />
+                      ) : (
+                        <>
+                          <Can permission="blog.preview">
+                            <a href={`/blog/${blog.slug}`} target="_blank" rel="noopener noreferrer" className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-lg transition-colors" title="Preview Article">
+                              <ExternalLink className="w-4 h-4" />
+                            </a>
+                          </Can>
+    
+                          <Can permission="blog.edit">
+                            <Link to={`/admin/blogs/edit/${blog.id}`} className="p-2 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 rounded-lg transition-colors" title="Edit Article">
+                              <Edit3 className="w-4 h-4" />
+                            </Link>
+                          </Can>
+    
+                          <Can permission="blog.delete">
+                            <button onClick={() => handleDelete(blog.id)} disabled={Boolean(isDeleting)} className="p-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors disabled:opacity-50" title="Move Article to Trash">
+                              {isDeleting === blog.id ? <div className="w-4 h-4 border-2 border-red-600 dark:border-red-400 border-t-transparent rounded-full animate-spin"></div> : <Trash2 className="w-4 h-4" />}
+                            </button>
+                          </Can>
+                        </>
+                      )}
 
                     </div>
                   </td>
                 </tr>
               )) : (
-                <tr><td colSpan="4" className="text-center py-12 text-zinc-500 dark:text-zinc-400 italic">No blogs found.</td></tr>
+                <tr><td colSpan="4" className="text-center py-12 text-zinc-500 dark:text-zinc-400 italic">{isTrash ? "No trashed blogs found." : "No blogs found."}</td></tr>
               )}
             </tbody>
           </table>

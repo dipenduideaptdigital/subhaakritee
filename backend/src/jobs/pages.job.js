@@ -1,10 +1,11 @@
 import cron from "node-cron";
 import { prisma } from "../config/db.js";
+import { Prisma } from "@prisma/client";
 import { logger } from "../config/logger.js";
 import { systemStateStore } from "../shared/core/systemStateStore.js";
 
 export const initPageJobs = () => {
-  // Runs every minute
+ 
   cron.schedule("* * * * *", async () => {
     const currentState = systemStateStore.get();
     if (!currentState || currentState.state !== "ACTIVE") return;
@@ -12,18 +13,18 @@ export const initPageJobs = () => {
     try {
       const now = new Date();
 
-      // Publish completely new pages that were scheduled
       const scheduledPages = await prisma.page.findMany({
         where: { 
-           status: "SCHEDULED", 
+           status: "SCHEDULED",
+           deletedAt: null,
            scheduledUpdateAt: { lte: now }
         }
       });
 
       for (const page of scheduledPages) {
-        await prisma.page.update({
-          where: { id: page.id },
-          data: { 
+        await prisma.page.updateMany({
+          where: { id: page.id, deletedAt: null, status: "SCHEDULED", scheduledUpdateAt: page.scheduledUpdateAt },
+          data: {
             status: "PUBLISHED",
             publishedAt: now,
             scheduledUpdateAt: null 
@@ -35,10 +36,10 @@ export const initPageJobs = () => {
         logger.info(`Page Publisher: Automatically published ${scheduledPages.length} new scheduled pages.`);
       }
 
-      //  Apply scheduled updates to existing live pages
       const pendingUpdates = await prisma.page.findMany({
         where: { 
-           status: "PUBLISHED", 
+           status: "PUBLISHED",
+           deletedAt: null,
            scheduledUpdateAt: { lte: now }
         }
       });
@@ -47,8 +48,8 @@ export const initPageJobs = () => {
         if (page.scheduledUpdateData) {
           const newData = page.scheduledUpdateData;
           
-          await prisma.page.update({
-            where: { id: page.id },
+          const result = await prisma.page.updateMany({
+            where: { id: page.id, deletedAt: null, status: "PUBLISHED", scheduledUpdateAt: page.scheduledUpdateAt },
             data: {
               title: newData.title !== undefined ? newData.title : page.title,
               slug: newData.slug !== undefined ? newData.slug : page.slug,
@@ -66,11 +67,13 @@ export const initPageJobs = () => {
               menuOrder: newData.menuOrder !== undefined ? newData.menuOrder : page.menuOrder,
               showInMenu: newData.showInMenu !== undefined ? newData.showInMenu : page.showInMenu,
               
-              scheduledUpdateData: null,
+              scheduledUpdateData: Prisma.DbNull,
               scheduledUpdateAt: null,
               updatedAt: new Date()
             }
           });
+
+          if (result.count === 0) continue;
 
           await prisma.pageRevision.create({
             data: {
@@ -80,8 +83,8 @@ export const initPageJobs = () => {
             }
           });
         } else {
-          await prisma.page.update({
-            where: { id: page.id },
+          await prisma.page.updateMany({
+            where: { id: page.id, deletedAt: null, status: "PUBLISHED", scheduledUpdateAt: page.scheduledUpdateAt },
             data: { scheduledUpdateAt: null }
           });
         }

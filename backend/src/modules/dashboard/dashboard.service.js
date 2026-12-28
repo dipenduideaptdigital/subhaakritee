@@ -31,7 +31,7 @@ const calculateGrowth = async (model, whereCondition = {}) => {
 export const getDashboardMetrics = async () => {
   const [inquiries, projects, pages, blogs] = await Promise.all([
     calculateGrowth('contactSubmission', { deletedAt: null }),
-    calculateGrowth('project', { status: 'PUBLISHED' }),
+    calculateGrowth('project', { status: 'PUBLISHED', deletedAt: null }),
     calculateGrowth('page', { status: 'PUBLISHED', deletedAt: null }),
     calculateGrowth('blog', { status: 'PUBLISHED', deletedAt: null })
   ]);

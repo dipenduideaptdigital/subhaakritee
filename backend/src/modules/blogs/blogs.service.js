@@ -203,6 +203,20 @@ export const deleteBlog = async (id, actorId, actorRoleSlug, userPermissions = [
   return await repo.deleteBlogAndPreviewTokens(id);
 };
 
+export const restoreBlogFromTrash = async (id, actorId, actorRoleSlug, userPermissions = []) => {
+  const blog = await repo.findTrashedBlogById(id);
+  if (!blog) throw new AppError("Trashed blog not found.", 404);
+  enforceContentOwnershipBoundary(blog, actorId, actorRoleSlug, userPermissions);
+  return repo.restoreTrashedBlog(id);
+};
+
+export const permanentlyDeleteBlog = async (id, actorId, actorRoleSlug, userPermissions = []) => {
+  const blog = await repo.findTrashedBlogById(id);
+  if (!blog) throw new AppError("Trashed blog not found.", 404);
+  enforceContentOwnershipBoundary(blog, actorId, actorRoleSlug, userPermissions);
+  return repo.permanentlyDeleteTrashedBlog(id);
+};
+
 const hashToken = (token) => crypto.createHash("sha256").update(token).digest("hex");
 
 export const getBlogPreviewStatus = async (blogId) => {

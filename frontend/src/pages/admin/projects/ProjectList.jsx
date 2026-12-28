@@ -1,62 +1,70 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { projectsApi } from '../../../api/projects';
+import { useAdminContentList } from '../../../hooks/useAdminContentList';
+import TrashRowActions from '../../../components/admin/TrashRowActions';
 import { Plus, Edit3, Trash2, Briefcase, AlertCircle, CheckCircle, FileEdit, Archive, Search, ExternalLink } from 'lucide-react';
 
 const TABS = [
   { id: 'ALL', label: 'All Projects' },
   { id: 'PUBLISHED', label: 'Published', icon: CheckCircle },
   { id: 'DRAFT', label: 'Drafts', icon: FileEdit },
-  { id: 'ARCHIVED', label: 'Archived', icon: Archive }
+  { id: 'ARCHIVED', label: 'Archived', icon: Archive },
+  { id: 'TRASHED', label: 'Trashed', icon: Trash2 }
 ];
 import Can from '../../../components/shared/Can';
 
 const ProjectList = () => {
-  const [projects, setProjects] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeTab, setActiveTab] = useState('ALL');
   const [isDeleting, setIsDeleting] = useState(null);
+  const isTrash = activeTab === 'TRASHED';
+  const { records: projects, loading, error, reload: fetchProjects } = useAdminContentList(projectsApi.getAdminProjects, isTrash);
 
-  useEffect(() => {
-    fetchProjects();
-  }, []);
-
-  const fetchProjects = async () => {
+  const handleDelete = async (id) => {
+    if (isDeleting || !window.confirm('Move this project to Trash? You can restore it later.')) return;
     try {
-      setLoading(true);
-      const data = await projectsApi.getAdminProjects();
-      setProjects(data.data || []);
+      setIsDeleting(id);
+      await projectsApi.deleteProject(id);
+      fetchProjects();
     } catch (err) {
-      setError('Failed to load projects.');
+      alert(err.response?.data?.message || 'Failed to move project to Trash.');
     } finally {
-      setLoading(false);
+      setIsDeleting(null);
     }
   };
 
-  const handleDelete = async (id) => {
-    if (window.confirm('Are you sure you want to delete this project?')) {
-      try {
-        setIsDeleting(id);
-        await projectsApi.deleteProject(id);
-        setProjects(projects.filter(p => p.id !== id));
-      } catch (err) {
-        alert(err.response?.data?.message || 'Failed to delete project.');
-      } finally {
-        setIsDeleting(null);
-      }
+  const handleTrashAction = async (id, action) => {
+    if (isDeleting) return;
+    const restoring = action === 'restore';
+    const message = restoring
+      ? 'Restore this project as a draft? It will not go live automatically.'
+      : 'Permanently delete this project? This also removes its related records and cannot be undone.';
+    if (!window.confirm(message)) return;
+    try {
+      setIsDeleting(id);
+      if (restoring) await projectsApi.restoreProject(id);
+      else await projectsApi.permanentlyDeleteProject(id);
+      fetchProjects();
+    } catch (err) {
+      alert(err.response?.data?.message || 'Unable to complete this Trash action.');
+    } finally {
+      setIsDeleting(null);
     }
   };
 
   const filteredProjects = projects.filter(project => {
-    const matchesTab = activeTab === 'ALL' ? true : project.status === activeTab;
+    const matchesTab = isTrash
+      ? Boolean(project.deletedAt)
+      : !project.deletedAt && (activeTab === 'ALL' || project.status === activeTab);
     const matchesSearch = project.title?.toLowerCase().includes(searchTerm.toLowerCase());
     return matchesTab && matchesSearch;
   });
 
   const getStatusBadge = (status) => {
     switch (status) {
+      case 'TRASHED':
+        return <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-semibold uppercase bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300"><Trash2 className="w-3 h-3" /> Trashed</span>;
       case 'PUBLISHED':
         return <span className="px-3 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20 transition-colors">Published</span>;
       case 'DRAFT':
@@ -105,6 +113,7 @@ const ProjectList = () => {
             <button 
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
+              disabled={Boolean(isDeleting)}
               className={`py-3.5 text-xs font-semibold uppercase tracking-wider border-b-2 transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer ${
                 activeTab === tab.id 
                   ? 'border-zinc-950 dark:border-white text-zinc-950 dark:text-white font-bold' 
@@ -185,35 +194,46 @@ const ProjectList = () => {
                   </td>
                   <td className="px-6 py-4 text-zinc-600 dark:text-zinc-300 text-sm font-medium">{project.category}</td>
                   <td className="px-6 py-4">
-                    {getStatusBadge(project.status)}
+                    {getStatusBadge(project.deletedAt ? 'TRASHED' : project.status)}
                   </td>
 
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                     <div className="flex items-center justify-end gap-1.5 opacity-100 transition-opacity">
-                      <Can permission="project.edit">
-                        <Link 
-                          to={`/admin/projects/edit/${project.id}`} 
-                          className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-lg transition-colors"
-                          title="Edit Project"
-                        >
-                          <Edit3 className="w-4 h-4" />
-                        </Link>
-                      </Can>
-
-                      <Can permission="project.delete">
-                        <button 
-                          onClick={() => handleDelete(project.id)} 
-                          disabled={isDeleting === project.id}
-                          className="p-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
-                          title="Delete Project"
-                        >
-                          {isDeleting === project.id ? (
-                            <div className="w-4 h-4 border-2 border-red-600 dark:border-red-400 border-t-transparent rounded-full animate-spin" />
-                          ) : (
-                            <Trash2 className="w-4 h-4" />
-                          )}
-                        </button>
-                      </Can>
+                      {project.deletedAt ? (
+                        <TrashRowActions
+                          permissionPrefix="project"
+                          onRestore={() => handleTrashAction(project.id, 'restore')}
+                          onPermanentDelete={() => handleTrashAction(project.id, 'permanent')}
+                          disabled={Boolean(isDeleting)}
+                        />
+                      ) : (
+                        <>
+                          <Can permission="project.edit">
+                            <Link 
+                              to={`/admin/projects/edit/${project.id}`} 
+                              className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-lg transition-colors"
+                              title="Edit Project"
+                            >
+                              <Edit3 className="w-4 h-4" />
+                            </Link>
+                          </Can>
+    
+                          <Can permission="project.delete">
+                            <button 
+                              onClick={() => handleDelete(project.id)} 
+                              disabled={Boolean(isDeleting)}
+                              className="p-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                              title="Move Project to Trash"
+                            >
+                              {isDeleting === project.id ? (
+                                <div className="w-4 h-4 border-2 border-red-600 dark:border-red-400 border-t-transparent rounded-full animate-spin" />
+                              ) : (
+                                <Trash2 className="w-4 h-4" />
+                              )}
+                            </button>
+                          </Can>
+                        </>
+                      )}
                     </div>
                   </td>
                 </tr>

@@ -11,7 +11,10 @@ export const saveUploadedFile = async (file, userId) => {
     throw new AppError("No file buffer provided", StatusCodes.BAD_REQUEST);
   }
 
-  const fileHash = crypto.createHash("sha256").update(file.buffer).digest("hex");
+  const fileHash = crypto.createHash("sha256")
+    .update("original-image-v1:")
+    .update(file.buffer)
+    .digest("hex");
 
   const existingMedia = await prisma.media.findUnique({
     where: { fileHash }
@@ -19,7 +22,7 @@ export const saveUploadedFile = async (file, userId) => {
 
   if (existingMedia) {
     if (existingMedia.deletedAt) {
-      await prisma.media.update({
+      return await prisma.media.update({
         where: { id: existingMedia.id },
         data: { deletedAt: null }
       });
@@ -27,7 +30,7 @@ export const saveUploadedFile = async (file, userId) => {
     return existingMedia;
   }
 
-  const processed = await processImageBuffer(file.buffer, file.originalname);
+  const processed = await processImageBuffer(file.buffer);
   
   let mainUpload;
 
@@ -44,7 +47,7 @@ export const saveUploadedFile = async (file, userId) => {
         filename: mainUpload.public_id,
         originalName: file.originalname,
         mimeType: processed.mimeType,
-        size: processed.finalSize,
+        size: Number.isInteger(mainUpload.bytes) ? mainUpload.bytes : processed.finalSize,
         width: mainUpload.width,
         height: mainUpload.height,
         url: mainUpload.secure_url,
@@ -55,8 +58,27 @@ export const saveUploadedFile = async (file, userId) => {
 
     return media;
   } catch (error) {
+    const providerStatus = Number(error.http_code ?? error.statusCode ?? error.status);
+    logger.error({
+      phase: mainUpload ? "database" : "cloudinary",
+      originalName: file.originalname,
+      uploadBytes: processed.finalSize,
+      providerStatus: Number.isFinite(providerStatus) ? providerStatus : undefined,
+      reason: error.message,
+    }, "Media upload failed");
+
     if (mainUpload?.public_id) await deleteFromCloudinary(mainUpload.public_id);
-    throw new AppError("Failed to save file metadata to Cloudinary or Database", StatusCodes.INTERNAL_SERVER_ERROR);
+
+    if (!mainUpload) {
+      const tooLarge = providerStatus === 413 ||
+        /file size too large|image size too large|maximum file size|file size exceeds|payload too large/i.test(error.message || "");
+      if (tooLarge) {
+        throw new AppError("Cloudinary rejected the image size. Check your account upload limits.", 413);
+      }
+      throw new AppError("Image reached the backend, but Cloudinary upload failed. Check server logs.", 502);
+    }
+
+    throw new AppError("Failed to save media metadata to the database.", StatusCodes.INTERNAL_SERVER_ERROR);
   }
 };
 
@@ -66,14 +88,21 @@ export const saveMultipleFiles = async (files, userId) => {
   }
 
   const savedMedia = [];
+  let firstFailure;
   for (const file of files) {
     try {
       const media = await saveUploadedFile(file, userId);
       savedMedia.push(media);
     } catch (error) {
-      logger.error(`Failed to process file ${file.originalname}`, error);
+      firstFailure ??= error;
+      logger.error({
+        originalName: file.originalname,
+        statusCode: error.statusCode,
+        reason: error.message,
+      }, "Bulk image upload: file failed");
     }
   }
+  if (!savedMedia.length && firstFailure) throw firstFailure;
   return savedMedia;
 };
 

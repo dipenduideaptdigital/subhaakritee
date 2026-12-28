@@ -1,4 +1,7 @@
 import { prisma } from "../../config/db.js";
+import { Prisma } from "@prisma/client";
+import { AppError } from "../../shared/errors/AppError.js";
+import { originalTrashValue, rethrowTrashConflict } from "../../shared/utils/contentTrash.js";
 
 export const PAGES_ADMIN_INCLUDE = {
   author: { select: { id: true, name: true, email: true } },
@@ -96,7 +99,7 @@ export const createPageWithRevision = async (pageData, actorId) => {
 export const updatePageWithRevision = async (id, updateData, newSnapshot, actorId) => {
   return await prisma.$transaction(async (tx) => {
     const page = await tx.page.update({
-      where: { id },
+      where: { id, deletedAt: null },
       data: updateData,
       include: PAGES_ADMIN_INCLUDE,
     });
@@ -117,34 +120,93 @@ export const updatePageWithRevision = async (id, updateData, newSnapshot, actorI
 
 export const softDeletePage = async (page, actorId) => {
   const timestamp = Date.now();
-  const mutatedSlug = `${page.slug}__deleted__${timestamp}`;
-  const mutatedFullPath = `${page.fullPath}__deleted__${timestamp}`;
-
-  return await prisma.page.update({
-    where: { id: page.id },
-    data: {
-      slug: mutatedSlug,
-      fullPath: mutatedFullPath,
-      deletedAt: new Date(),
-      status: "ARCHIVED",
-      updatedById: actorId,
-    }
+  return prisma.$transaction(async (tx) => {
+    const deleted = await tx.page.update({
+      where: { id: page.id, deletedAt: null },
+      data: {
+        slug: `${page.slug}__deleted__${timestamp}`,
+        fullPath: `${page.fullPath}__deleted__${timestamp}`,
+        deletedAt: new Date(timestamp),
+        status: "ARCHIVED",
+        scheduledUpdateAt: null,
+        updatedById: actorId,
+      },
+    });
+    await tx.pagePreviewToken.deleteMany({ where: { pageId: page.id } });
+    return deleted;
   });
 };
 
-export const findPagesList = async ({ skip, take, search, status, template, authorId, sortBy, sortOrder }) => {
-  const where = { ...activeCondition };
+export const restoreTrashedPage = async (id, actorId) => {
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const page = await tx.page.findFirst({ where: { id, deletedAt: { not: null } } });
+      if (!page) throw new AppError("Trashed page not found.", 404);
 
-  if (status) where.status = status;
+      let parentPath = "";
+      if (page.parentId) {
+        const parent = await tx.page.findFirst({ where: { id: page.parentId, deletedAt: null } });
+        if (!parent) throw new AppError("Restore the parent page first.", 409);
+        parentPath = parent.fullPath.replace(/\/$/, "");
+      }
+      const slug = originalTrashValue(page.slug);
+      const fullPath = page.parentId ? `${parentPath}/${slug}` : originalTrashValue(page.fullPath);
+      const collision = await tx.page.findFirst({
+        where: { id: { not: id }, OR: [
+          { fullPath },
+          { parentId: page.parentId, slug, deletedAt: null },
+        ] },
+        select: { id: true },
+      });
+      if (collision) throw new AppError("The original page URL is in use. Free it before restoring.", 409);
+
+      const restored = await tx.page.update({
+        where: { id, deletedAt: { not: null } },
+        data: {
+          slug, fullPath, deletedAt: null, status: "DRAFT",
+          publishedAt: null, scheduledUpdateAt: null,
+          scheduledUpdateData: Prisma.DbNull, updatedById: actorId,
+        },
+        include: PAGES_ADMIN_INCLUDE,
+      });
+    
+      await tx.pagePreviewToken.deleteMany({ where: { pageId: id } });
+      return restored;
+    });
+  } catch (error) {
+    rethrowTrashConflict(error);
+  }
+};
+
+export const permanentlyDeleteTrashedPage = async (id) => {
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const page = await tx.page.findFirst({ where: { id, deletedAt: { not: null } } });
+      if (!page) throw new AppError("Trashed page not found.", 404);
+      
+      const children = await tx.page.count({ where: { parentId: id } });
+      if (children) throw new AppError("Restore/reassign or permanently delete child pages first.", 409);
+      return tx.page.delete({ where: { id, deletedAt: { not: null } } });
+    });
+  } catch (error) {
+    rethrowTrashConflict(error);
+  }
+};
+
+export const findPagesList = async ({ skip, take, search, status, template, authorId, sortBy, sortOrder }) => {
+  const isTrashed = status === "TRASHED";
+  const where = { deletedAt: isTrashed ? { not: null } : null };
+
+  if (status && !isTrashed) where.status = status;
   if (template) where.template = template;
   if (authorId) where.authorId = authorId;
 
   if (search) {
     where.OR = [
-      { title: { contains: search, mode: "insensitive" } },
-      { slug: { contains: search, mode: "insensitive" } },
-      { fullPath: { contains: search, mode: "insensitive" } },
-      { metaTitle: { contains: search, mode: "insensitive" } }
+      { title: { contains: search } },
+      { slug: { contains: search } },
+      { fullPath: { contains: search } },
+      { metaTitle: { contains: search } }
     ];
   }
 
@@ -153,7 +215,7 @@ export const findPagesList = async ({ skip, take, search, status, template, auth
       where,
       skip,
       take,
-      orderBy: { [sortBy]: sortOrder },
+      orderBy: isTrashed ? [{ deletedAt: "desc" }, { id: "desc" }] : [{ [sortBy]: sortOrder }, { id: "desc" }],
       include: PAGES_ADMIN_INCLUDE,
     }),
     prisma.page.count({ where })
@@ -259,7 +321,7 @@ export const findPageRevisionById = async (pageId, revisionId) => {
 export const restorePageContentSnapshot = async (pageId, snapshotData, actorId) => {
   return await prisma.$transaction(async (tx) => {
     const updatedPage = await tx.page.update({
-      where: { id: pageId },
+      where: { id: pageId, deletedAt: null },
       data: {
         title: snapshotData.title,
         slug: snapshotData.slug,

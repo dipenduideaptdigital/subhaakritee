@@ -25,6 +25,15 @@ export const projectsApi = {
     const response = await apiClient.delete(`/admin/projects/${id}`);
     return response.data;
   },
+  restoreProject: async (id) => {
+    const response = await apiClient.post(`/admin/projects/${id}/restore`);
+    return response.data;
+  },
+
+  permanentlyDeleteProject: async (id) => {
+    const response = await apiClient.delete(`/admin/projects/${id}/permanent`);
+    return response.data;
+  },
 
   getPublicProjects: async (params = {}) => {
     const response = await apiClient.get('/projects', { params });

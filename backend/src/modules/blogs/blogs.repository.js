@@ -1,4 +1,6 @@
 import { prisma } from "../../config/db.js";
+import { AppError } from "../../shared/errors/AppError.js";
+import { originalTrashValue, rethrowTrashConflict } from "../../shared/utils/contentTrash.js";
 
 export const BLOG_ADMIN_SELECT_INCLUDE = {
   author: { select: { id: true, name: true, email: true, avatar: true } },
@@ -86,7 +88,7 @@ export const updateBlogWithRevision = async (id, updatePayload, categoryIds, tag
     if (tagIds) updateData.tags = { set: tagIds.map(id => ({ id })) };
 
     const blog = await tx.blog.update({
-      where: { id },
+      where: { id, deletedAt: null },
       data: updateData,
       include: BLOG_ADMIN_SELECT_INCLUDE
     });
@@ -129,13 +131,13 @@ export const findBlogBySlug = async (slug, isPublic = true) => {
 
 export const deleteBlogAndPreviewTokens = async (id) => {
   return await prisma.$transaction(async (tx) => {
-    const record = await tx.blog.findUnique({ where: { id }, select: { slug: true } });
-    if (!record) return null;
+    const record = await tx.blog.findFirst({ where: { id, deletedAt: null }, select: { slug: true } });
+    if (!record) throw new AppError("Blog not found.", 404);
 
     await tx.blogPreviewToken.deleteMany({ where: { blogId: id } });
 
     return await tx.blog.update({
-      where: { id },
+      where: { id, deletedAt: null },
       data: {
         slug: `${record.slug}__deleted__${Date.now()}`,
         deletedAt: new Date(),
@@ -145,13 +147,47 @@ export const deleteBlogAndPreviewTokens = async (id) => {
   });
 };
 
+export const findTrashedBlogById = (id) => prisma.blog.findFirst({
+  where: { id, deletedAt: { not: null } },
+});
+
+export const restoreTrashedBlog = async (id) => {
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const blog = await tx.blog.findFirst({ where: { id, deletedAt: { not: null } } });
+      if (!blog) throw new AppError("Trashed blog not found.", 404);
+      const slug = originalTrashValue(blog.slug);
+      const collision = await tx.blog.findFirst({ where: { slug, id: { not: id } }, select: { id: true } });
+      if (collision) throw new AppError("The original blog URL is in use. Free it before restoring.", 409);
+      const restored = await tx.blog.update({
+        where: { id, deletedAt: { not: null } },
+        data: { slug, deletedAt: null, status: "DRAFT", publishedAt: null },
+        include: BLOG_ADMIN_SELECT_INCLUDE,
+      });
+      await tx.blogPreviewToken.deleteMany({ where: { blogId: id } });
+      return restored;
+    });
+  } catch (error) {
+    rethrowTrashConflict(error);
+  }
+};
+
+export const permanentlyDeleteTrashedBlog = async (id) => {
+  try {
+    return await prisma.blog.delete({ where: { id, deletedAt: { not: null } } });
+  } catch (error) {
+    rethrowTrashConflict(error);
+  }
+};
+
 export const findBlogsPaginated = async ({ skip, take, search, status, authorId, categorySlug, tagSlug, isFeatured, sortBy, sortOrder }, isPublic = true) => {
-  const where = { ...baseFilterMask };
+  const isTrashed = !isPublic && status === "TRASHED";
+  const where = { deletedAt: isTrashed ? { not: null } : null };
   if (isPublic) {
     where.status = "PUBLISHED";
     where.publishedAt = { lte: new Date() }; 
   } else {
-    if (status) where.status = status;
+    if (status && !isTrashed) where.status = status;
     if (authorId) where.authorId = authorId; 
   }
 
@@ -170,7 +206,7 @@ export const findBlogsPaginated = async ({ skip, take, search, status, authorId,
 
   const [records, total] = await Promise.all([
     prisma.blog.findMany({
-      where, skip, take, orderBy: { [sortBy]: sortOrder },
+      where, skip, take, orderBy: isTrashed ? [{ deletedAt: "desc" }, { id: "desc" }] : [{ [sortBy]: sortOrder }, { id: "desc" }],
       include: isPublic ? BLOG_PUBLIC_SELECT_INCLUDE : BLOG_ADMIN_SELECT_INCLUDE
     }),
     prisma.blog.count({ where })

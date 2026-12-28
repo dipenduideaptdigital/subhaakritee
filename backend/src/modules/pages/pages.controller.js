@@ -44,9 +44,19 @@ export const duplicatePageController = asyncHandler(async (req, res) => {
 
 export const deletePageController = asyncHandler(async (req, res) => {
   await pagesService.deletePage(req.params.id, req.user.id);
-  sendResponse({ res, statusCode: StatusCodes.OK, message: "Page archived successfully" });
+  sendResponse({ res, statusCode: StatusCodes.OK, message: "Page moved to trash" });
 });
 
+
+export const restoreTrashedPageController = asyncHandler(async (req, res) => {
+  const page = await pagesService.restorePageFromTrash(req.params.id, req.user.id);
+  sendResponse({ res, statusCode: StatusCodes.OK, message: "Page restored as draft", data: page });
+});
+
+export const permanentlyDeletePageController = asyncHandler(async (req, res) => {
+  await pagesService.permanentlyDeletePage(req.params.id);
+  sendResponse({ res, statusCode: StatusCodes.OK, message: "Page permanently deleted" });
+});
 
 export const getPageRevisionsController = asyncHandler(async (req, res) => {
   const history = await pagesService.getPageRevisionsList(req.params.id);

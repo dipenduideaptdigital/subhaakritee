@@ -136,6 +136,7 @@ const ProjectEditor = () => {
       delete payload.createdAt;
       delete payload.updatedAt;
       delete payload.featuredImage;
+      delete payload.deletedAt;
 
       if (isEditMode) await projectsApi.updateProject(id, payload);
       else await projectsApi.createProject(payload);

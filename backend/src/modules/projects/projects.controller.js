@@ -49,8 +49,18 @@ export const deleteProjectController = asyncHandler(async (req, res) => {
   return sendResponse({
     res,
     statusCode: 200,
-    message: "Project deleted successfully"
+    message: "Project moved to trash"
   });
+});
+
+export const restoreTrashedProjectController = asyncHandler(async (req, res) => {
+  const project = await service.restoreProjectFromTrash(req.params.id);
+  return sendResponse({ res, statusCode: 200, message: "Project restored as draft", data: project });
+});
+
+export const permanentlyDeleteProjectController = asyncHandler(async (req, res) => {
+  await service.permanentlyDeleteProject(req.params.id);
+  return sendResponse({ res, statusCode: 200, message: "Project permanently deleted" });
 });
 
 // Public Controllers

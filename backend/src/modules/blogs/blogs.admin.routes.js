@@ -50,4 +50,7 @@ router.get("/:id", requirePermission("blog.view"), validate(blogParamSchema, "pa
 router.patch("/:id", requirePermission("blog.edit"), validate(blogParamSchema, "params"), validate(updateBlogSchema, "body"), controller.updateBlogPostController);
 router.delete("/:id", requirePermission("blog.delete"), validate(blogParamSchema, "params"), controller.deleteBlogPostController);
 
+router.post("/:id/restore", requirePermission("blog.edit"), validate(blogParamSchema, "params"), controller.restoreTrashedBlogController);
+router.delete("/:id/permanent", requirePermission("blog.delete"), validate(blogParamSchema, "params"), controller.permanentlyDeleteBlogController);
+
 export default router;

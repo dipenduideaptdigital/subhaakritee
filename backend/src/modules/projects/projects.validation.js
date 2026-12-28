@@ -37,7 +37,7 @@ export const projectQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(10),
   search: z.string().trim().optional(),
   category: z.string().trim().optional(),
-  status: z.enum(PROJECT_STATUS).optional(),
+  status: z.enum([...PROJECT_STATUS, "TRASHED"]).optional(),
   sortBy: z.enum(["createdAt", "updatedAt", "title", "year"]).default("createdAt"),
   sortOrder: z.enum(["asc", "desc"]).default("desc"),
 });

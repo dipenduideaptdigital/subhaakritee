@@ -9,7 +9,6 @@ const apiClient = axios.create({
   },
 });
 
-// Variables to handle multiple simultaneous requests during token refresh
 let isRefreshing = false;
 let failedQueue = [];
 
@@ -24,9 +23,12 @@ const processQueue = (error, token = null) => {
   failedQueue = [];
 };
 
-// Request Interceptor, Attach Access Token to every request
 apiClient.interceptors.request.use(
   (config) => {
+    if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+      config.headers.delete('Content-Type');
+    }
+
     const token = localStorage.getItem('accessToken');
     if (token) {
       config.headers['Authorization'] = `Bearer ${token}`;
@@ -45,7 +47,6 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response Interceptor, Catch 401s and Silent Refresh
 apiClient.interceptors.response.use(
   (response) => response, async (error) => {
     if (!error || !error.config) {
@@ -63,7 +64,6 @@ apiClient.interceptors.response.use(
 
     const originalRequest = error.config;
 
-    // Reject immediately if error is not 401, or if it's already retried, or if it's an auth endpoint
     if (
       !error.response ||
       error.response.status !== 401 ||

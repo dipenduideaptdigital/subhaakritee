@@ -317,6 +317,15 @@ export const deletePage = async (id, actorId) => {
   return await repo.softDeletePage(page, actorId); 
 };
 
+export const restorePageFromTrash = async (id, actorId) => {
+  const restored = await repo.restoreTrashedPage(id, actorId);
+  return serializePage(restored, "admin");
+};
+
+export const permanentlyDeletePage = async (id) => {
+  await repo.permanentlyDeleteTrashedPage(id);
+};
+
 export const getPagesList = async (query) => {
   const { page, limit, ...filters } = query;
   const skip = (page - 1) * limit;
