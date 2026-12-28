@@ -27,3 +27,42 @@ export const dynamicFormsApi = {
   getRouting: signal => data(apiClient.get(`${admin}/routing`, { signal })),
   saveRouting: body => data(apiClient.put(`${admin}/routing`, body))
 };
+
+const DEFAULT_FORM_CACHE_TTL = 60_000;
+let defaultFormCache = null;
+let defaultFormRequest = null;
+
+export function getCachedDefaultForm() {
+  return defaultFormCache && Date.now() < defaultFormCache.expiresAt
+    ? defaultFormCache.definition
+    : null;
+}
+
+export function preloadDefaultForm(force = false) {
+  if (!force) {
+    const cached = getCachedDefaultForm();
+    if (cached) return Promise.resolve(cached);
+  }
+
+  if (defaultFormRequest) return defaultFormRequest;
+
+  defaultFormCache = null;
+  defaultFormRequest = dynamicFormsApi.getPublic(undefined)
+    .then(result => {
+      const definition = result.data;
+
+      if (definition?.id && Array.isArray(definition.schema?.fields) && definition.schema.fields.length) {
+        defaultFormCache = {
+          definition,
+          expiresAt: Date.now() + DEFAULT_FORM_CACHE_TTL
+        };
+      }
+
+      return definition;
+    })
+    .finally(() => {
+      defaultFormRequest = null;
+    });
+
+  return defaultFormRequest;
+}

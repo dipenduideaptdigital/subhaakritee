@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Settings, Plus, Trash2, Mail, Phone, MapPin, ArrowLeftRight, GripVertical } from 'lucide-react';
-import { footerLegalLinkFields } from '../../config/footerLegalLinks';
+import { MAX_LEGAL_LINKS } from '../../config/footerLegalLinks';
 import { defaultFooterData } from '../../config/footerDefaults';
 
 const defaultColumns = [
@@ -24,6 +24,7 @@ const FooterCustomization = ({
   onSwapColumns
 }) => {
   const columns = footerData.reverseLinkColumns ? [...defaultColumns].reverse() : defaultColumns;
+  const legalLinks = footerData.legalLinks || [];
   const dragRef = useRef(null);
   const scrollFrameRef = useRef(null);
   const [dragPreview, setDragPreview] = useState(null);
@@ -408,39 +409,63 @@ const FooterCustomization = ({
       </section>
 
       <section aria-labelledby="footer-legal-links" className="space-y-4">
-        <h2 id="footer-legal-links" className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Legal Links</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="footer-legal-links" className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+            Legal Links
+          </h2>
+          <button
+            type="button"
+            onClick={() => onAddLink('legalLinks')}
+            disabled={legalLinks.length >= MAX_LEGAL_LINKS}
+            className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Plus className="h-4 w-4" /> Add Link
+          </button>
+        </div>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Paste each published Page Builder URL or path. Leave the link empty to hide it from the footer.
+          Add a name and published page path or full URL. Blank rows are hidden from the footer.
         </p>
-        <div className="grid gap-6 xl:grid-cols-2">
-          {footerLegalLinkFields.map(({ nameField, urlField, defaultName, previousUrl }) => (
-            <fieldset key={nameField} className="min-w-0 space-y-4 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-              <legend className="px-2 font-semibold text-zinc-900 dark:text-zinc-100">{defaultName}</legend>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                Name
-                <input
-                  type="text"
-                  name={nameField}
-                  value={footerData[nameField] ?? defaultName}
-                  onChange={onChange}
-                  maxLength={100}
-                  className={linkInputClass}
-                />
-              </label>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                Link
-                <input
-                  type="text"
-                  name={urlField}
-                  value={footerData[urlField] ?? ''}
-                  onChange={onChange}
-                  placeholder={previousUrl}
-                  maxLength={2048}
-                  className={linkInputClass}
-                />
-              </label>
-            </fieldset>
+        <div className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+          {legalLinks.map((link, index) => (
+            <div key={index} className="flex min-w-0 items-start gap-3 p-4">
+              <div className="grid min-w-0 flex-1 gap-3 lg:grid-cols-2">
+                <label className="block min-w-0 text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                  Name
+                  <input
+                    type="text"
+                    value={link.label || ''}
+                    onChange={event => onLinkChange('legalLinks', index, 'label', event.target.value)}
+                    placeholder="e.g. Disclaimer"
+                    maxLength={100}
+                    className={linkInputClass}
+                  />
+                </label>
+                <label className="block min-w-0 text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                  Link
+                  <input
+                    type="text"
+                    value={link.url || ''}
+                    onChange={event => onLinkChange('legalLinks', index, 'url', event.target.value)}
+                    placeholder="/disclaimer"
+                    maxLength={2048}
+                    className={linkInputClass}
+                  />
+                </label>
+              </div>
+              <button
+                type="button"
+                aria-label={`Delete legal link ${link.label || index + 1}`}
+                title="Delete legal link"
+                onClick={() => onDeleteLink('legalLinks', index)}
+                className="mt-6 shrink-0 rounded-md p-2 text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
           ))}
+          {legalLinks.length === 0 && (
+            <p className="p-4 text-sm text-zinc-500">No legal links. Add a link to display it in the footer.</p>
+          )}
         </div>
       </section>
     </div>

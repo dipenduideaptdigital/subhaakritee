@@ -4,6 +4,7 @@ import { Loader2, Save } from 'lucide-react';
 import apiClient from '../../../api/client';
 import FooterCustomization from '../../../components/admin/FooterCustomization';
 import { usePermission } from '../../../hooks/usePermission';
+import { getFooterLegalLinks, validateFooterLegalLinks } from '../../../config/footerLegalLinks';
 
 const footerEndpoint = '/cms/section/homepage_footer';
 
@@ -62,6 +63,7 @@ const FooterSettingsForm = () => {
             linksTitle2: content?.linksTitle2 || defaultFooterData.linksTitle2,
             links1: content?.links1 ?? defaultFooterData.links1,
             links2: content?.links2 ?? defaultFooterData.links2,
+            legalLinks: getFooterLegalLinks(content),
           };
           setFooterData(initialData);
           setSavedFooterData(initialData);
@@ -97,7 +99,9 @@ const FooterSettingsForm = () => {
   const handleFooterAddLink = (columnKey) => {
     setFooterData(prev => {
       const updatedLinks = [...(prev[columnKey] || [])];
-      updatedLinks.push({ label: 'New Link', url: '#' });
+      updatedLinks.push(columnKey === 'legalLinks'
+        ? { label: '', url: '' }
+        : { label: 'New Link', url: '#' });
       return { ...prev, [columnKey]: updatedLinks };
     });
   };
@@ -128,6 +132,13 @@ const FooterSettingsForm = () => {
   const handleSave = async (event) => {
     event.preventDefault();
     if (!footerData || saving || loading) return;
+
+    const legalError = validateFooterLegalLinks(footerData.legalLinks);
+    if (legalError) {
+      setSuccess(false);
+      setErrorMsg(legalError);
+      return;
+    }
 
     setSaving(true);
     setErrorMsg('');

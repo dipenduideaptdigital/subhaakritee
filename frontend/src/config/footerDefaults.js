@@ -1,3 +1,5 @@
+import { getFooterLegalLinks } from './footerLegalLinks';
+
 // These are the existing normal footer's visual defaults, not a global setting.
 export const defaultFooterData = {
   description: 'We transform your vision into beautifully crafted spaces.',
@@ -52,6 +54,7 @@ export function makeFooterSnapshot(content = {}) {
       result[key] = typeof content?.[key] === 'string' ? content[key] : fallback;
     }
   }
+  result.legalLinks = getFooterLegalLinks(content);
   return result;
 }
 

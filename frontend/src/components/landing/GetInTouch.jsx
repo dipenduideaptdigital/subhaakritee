@@ -61,8 +61,8 @@ const GetInTouch = ({ data, isModal = false, onClose }) => {
   return (
     <section ref={sectionRef} tabIndex={isModal ? -1 : undefined}
       role={isModal ? 'dialog' : undefined} aria-modal={isModal || undefined}
-      aria-labelledby={titleId} className={isModal ? 'bg-white p-0 relative' : 'py-20 bg-[#eef6fc]'}>
-      <div className={`${isModal ? 'w-full' : 'container mx-auto px-8 max-w-6xl'} flex flex-col md:flex-row bg-white rounded-2xl shadow-xl overflow-hidden relative`}>
+      aria-labelledby={titleId} className={isModal ? 'bg-white p-0 relative flex-1 flex flex-col' : 'py-20 bg-[#eef6fc]'}>
+      <div className={`${isModal ? 'w-full flex-1' : 'container mx-auto px-8 max-w-6xl'} flex flex-col md:flex-row bg-white rounded-2xl shadow-xl overflow-hidden relative`}>
         
         {/* Close Button for Modal */}
         {isModal && onClose && (
@@ -85,7 +85,7 @@ const GetInTouch = ({ data, isModal = false, onClose }) => {
             {data?.subtitle || 'Our friendly team would love to hear from you.'}
           </p>
 
-          <DynamicFormRenderer formId={data?.formId || undefined} submitButtonText={data?.buttonText} onSuccess={handleSuccess} />
+          <DynamicFormRenderer formId={data?.formId || undefined} submitButtonText={data?.buttonText} onSuccess={handleSuccess} usePreloadedDefault={isModal} />
         </div>
 
         {/* Right Image */}

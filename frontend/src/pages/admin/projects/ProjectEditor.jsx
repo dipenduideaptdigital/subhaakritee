@@ -49,6 +49,24 @@ const CollapsibleTiptap = ({ label, value, onChange }) => {
   );
 };
 
+const SectionVisibilityToggle = ({ checked, onChange, label }) => (
+  <label className="flex items-center gap-2 cursor-pointer text-sm font-medium text-zinc-600 dark:text-zinc-400">
+    <span>{checked ? 'Visible on website' : 'Hidden on website'}</span>
+    <input
+      type="checkbox"
+      role="switch"
+      checked={checked}
+      onChange={(e) => onChange(e.target.checked)}
+      aria-label={label}
+      className="peer sr-only"
+    />
+    <span
+      aria-hidden="true"
+      className="relative shrink-0 w-10 h-6 rounded-full bg-zinc-300 dark:bg-zinc-700 peer-checked:bg-blue-600 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 peer-focus-visible:ring-offset-2 dark:peer-focus-visible:ring-offset-zinc-900 transition-colors after:absolute after:top-1 after:left-1 after:w-4 after:h-4 after:bg-white after:rounded-full after:transition-transform peer-checked:after:translate-x-4"
+    />
+  </label>
+);
+
 const ProjectEditor = () => {
   const { id } = useParams();
   const isEditMode = !!id;
@@ -57,6 +75,8 @@ const ProjectEditor = () => {
   const [formData, setFormData] = useState({
     title: '', category: 'Residential', year: '', location: '', client: '', area: '', 
     description: '', details: '', status: 'PUBLISHED', featuredImageId: '',
+    showBulletPoints: true,
+    showSpaces: true,
     bulletPoints: [''], 
     spaces: [{ size: '', label: '' }] 
   });
@@ -72,7 +92,11 @@ const ProjectEditor = () => {
         
         data.featuredImageId = data.featuredImage?.url || data.featuredImageId || '';
         
-        setFormData(data);
+        setFormData({
+          ...data,
+          showBulletPoints: data.showBulletPoints !== false,
+          showSpaces: data.showSpaces !== false,
+        });
       }).catch(console.error);
     }
   }, [id]);
@@ -224,11 +248,18 @@ const ProjectEditor = () => {
           {/* Highlights & Spaces */}
           <div className="bg-white dark:bg-zinc-900 p-6 rounded-2xl shadow-sm border border-zinc-100 dark:border-zinc-800 space-y-8 transition-colors">
             <div>
-              <div className="flex justify-between items-center border-b border-zinc-100 dark:border-zinc-800 pb-3 mb-4">
+              <div className="flex flex-wrap justify-between items-center gap-3 border-b border-zinc-100 dark:border-zinc-800 pb-3 mb-4">
                 <h2 className="font-bold text-lg">Highlight Bullet Points</h2>
-                <button type="button" onClick={addBullet} className="text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 flex items-center gap-1 transition-colors cursor-pointer">
-                  <Plus className="w-4 h-4"/> Add Point
-                </button>
+                <div className="flex flex-wrap items-center gap-4">
+                  <SectionVisibilityToggle
+                    checked={formData.showBulletPoints !== false}
+                    onChange={(checked) => setFormData((prev) => ({ ...prev, showBulletPoints: checked }))}
+                    label="Show highlight bullet points on website"
+                  />
+                  <button type="button" onClick={addBullet} className="text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 flex items-center gap-1 transition-colors cursor-pointer">
+                    <Plus className="w-4 h-4"/> Add Point
+                  </button>
+                </div>
               </div>
               {formData.bulletPoints.map((bullet, index) => (
                 <div key={index} className="flex items-center gap-3 mb-3">
@@ -241,11 +272,18 @@ const ProjectEditor = () => {
             </div>
 
             <div>
-              <div className="flex justify-between items-center border-b border-zinc-100 dark:border-zinc-800 pb-3 mb-4">
+              <div className="flex flex-wrap justify-between items-center gap-3 border-b border-zinc-100 dark:border-zinc-800 pb-3 mb-4">
                 <h2 className="font-bold text-lg">Spaces Breakdown</h2>
-                <button type="button" onClick={addSpace} className="text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 flex items-center gap-1 transition-colors cursor-pointer">
-                  <Plus className="w-4 h-4"/> Add Space
-                </button>
+                <div className="flex flex-wrap items-center gap-4">
+                  <SectionVisibilityToggle
+                    checked={formData.showSpaces !== false}
+                    onChange={(checked) => setFormData((prev) => ({ ...prev, showSpaces: checked }))}
+                    label="Show spaces breakdown on website"
+                  />
+                  <button type="button" onClick={addSpace} className="text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 flex items-center gap-1 transition-colors cursor-pointer">
+                    <Plus className="w-4 h-4"/> Add Space
+                  </button>
+                </div>
               </div>
               {formData.spaces.map((space, index) => (
                 <div key={index} className="flex items-center gap-3 mb-3">

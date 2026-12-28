@@ -26,6 +26,8 @@ export const createProjectSchema = z.object({
   status: z.enum(PROJECT_STATUS).default("PUBLISHED").optional(),
   bulletPoints: z.array(z.string()).optional().nullable(),
   spaces: z.array(z.object({ size: z.string(), label: z.string() })).optional().nullable(),
+  showBulletPoints: z.boolean().optional(),
+  showSpaces: z.boolean().optional(),
 }).strict();
 
 export const updateProjectSchema = createProjectSchema.partial();

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { projectsApi } from '../../../api/projects';
-import { Plus, Edit3, Trash2, Briefcase, AlertCircle, CheckCircle, FileEdit, Archive, Search } from 'lucide-react';
+import { Plus, Edit3, Trash2, Briefcase, AlertCircle, CheckCircle, FileEdit, Archive, Search, ExternalLink } from 'lucide-react';
 
 const TABS = [
   { id: 'ALL', label: 'All Projects' },
@@ -154,7 +154,35 @@ const ProjectList = () => {
             ) : (
               filteredProjects.map((project) => (
                 <tr key={project.id} className="hover:bg-zinc-50/50 dark:hover:bg-zinc-800/50 transition-colors group">
-                  <td className="px-6 py-4 font-semibold text-zinc-900 dark:text-zinc-100">{project.title}</td>
+                  <td className="px-6 py-4">
+                    <div className="flex flex-col items-start gap-1.5">
+                      <span className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                        {project.title}
+                      </span>
+
+                      {project.slug && (
+                        project.status === 'PUBLISHED' ? (
+                          <a
+                            href={`/projects/${encodeURIComponent(project.slug)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="View Public Project"
+                            className="inline-flex items-center gap-1.5 break-all px-2 py-1 rounded border border-zinc-200 bg-zinc-100 text-[10px] font-mono font-semibold text-zinc-600 transition-colors hover:border-blue-300 hover:text-blue-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:text-blue-400"
+                          >
+                            /projects/{project.slug}
+                            <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          </a>
+                        ) : (
+                          <span
+                            title="Publish the project to open its public page"
+                            className="break-all text-[10px] font-mono text-zinc-400"
+                          >
+                            /projects/{project.slug}
+                          </span>
+                        )
+                      )}
+                    </div>
+                  </td>
                   <td className="px-6 py-4 text-zinc-600 dark:text-zinc-300 text-sm font-medium">{project.category}</td>
                   <td className="px-6 py-4">
                     {getStatusBadge(project.status)}

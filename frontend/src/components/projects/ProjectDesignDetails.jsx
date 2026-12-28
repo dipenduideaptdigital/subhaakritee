@@ -3,6 +3,9 @@ import React from 'react';
 const ProjectDesignDetails = ({ project }) => {
   if (!project) return null;
 
+  const showBulletPoints = project.showBulletPoints !== false;
+  const showSpaces = project.showSpaces !== false;
+
   const bulletPoints = project.bulletPoints?.length > 0 ? project.bulletPoints : [
     'Flexible with any structure of the building',
     'Commitment to customer service',
@@ -41,32 +44,36 @@ const ProjectDesignDetails = ({ project }) => {
           }}
         />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 lg:gap-y-6 mb-8 lg:mb-16">
-          {bulletPoints.map((item, index) => (
-            <div key={index} className="flex items-start gap-3 lg:gap-4 p-3 lg:p-0 bg-zinc-50 lg:bg-transparent rounded-xl">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#ffc300] shrink-0 mt-2"></span>
-              <span 
-                className="text-zinc-900 font-['Outfit'] select-none text-left text-[15px] md:text-lg lg:text-[20px] break-words min-w-0 leading-relaxed"
-                style={{ fontWeight: 600, fontStyle: 'normal' }}
-              >
-                {item}
-              </span>
-            </div>
-          ))}
-        </div>
+        {showBulletPoints && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 lg:gap-y-6 mb-8 lg:mb-16">
+            {bulletPoints.map((item, index) => (
+              <div key={index} className="flex items-start gap-3 lg:gap-4 p-3 lg:p-0 bg-zinc-50 lg:bg-transparent rounded-xl">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#ffc300] shrink-0 mt-2"></span>
+                <span 
+                  className="text-zinc-900 font-['Outfit'] select-none text-left text-[15px] md:text-lg lg:text-[20px] break-words min-w-0 leading-relaxed"
+                  style={{ fontWeight: 600, fontStyle: 'normal' }}
+                >
+                  {item}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
 
-        <div className="border border-zinc-200 rounded-2xl lg:rounded-[24px] overflow-hidden grid grid-cols-2 md:grid-cols-4 divide-x divide-y md:divide-y-0 divide-zinc-200 bg-white">
-          {spaces.map((space, idx) => (
-            <div key={idx} className="p-4 lg:p-8 min-w-0 break-words text-center flex flex-col justify-center items-center">
-              <span className="text-[22px] md:text-4xl font-extrabold text-zinc-900 mb-2 font-['Outfit']">
-                {space.size}
-              </span>
-              <span className="text-zinc-500 text-sm font-medium">
-                {space.label}
-              </span>
-            </div>
-          ))}
-        </div>
+        {showSpaces && (
+          <div className="border border-zinc-200 rounded-2xl lg:rounded-[24px] overflow-hidden grid grid-cols-2 md:grid-cols-4 divide-x divide-y md:divide-y-0 divide-zinc-200 bg-white">
+            {spaces.map((space, idx) => (
+              <div key={idx} className="p-4 lg:p-8 min-w-0 break-words text-center flex flex-col justify-center items-center">
+                <span className="text-[22px] md:text-4xl font-extrabold text-zinc-900 mb-2 font-['Outfit']">
+                  {space.size}
+                </span>
+                <span className="text-zinc-500 text-sm font-medium">
+                  {space.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
 
 
       </div>

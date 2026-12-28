@@ -625,6 +625,8 @@ model Project {
   
   bulletPoints    Json?      
   spaces          Json?
+  showBulletPoints Boolean    @default(true)
+  showSpaces       Boolean    @default(true)
 
   featuredImageId String?
   featuredImage   Media?     @relation("ProjectFeaturedImage", fields: [featuredImageId], references: [id], onDelete: SetNull)

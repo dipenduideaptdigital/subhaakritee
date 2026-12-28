@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import LandingNavbar from './LandingNavbar';
 import Footer from './Footer';
 import GetInTouch from '../landing/GetInTouch';
+import { preloadDefaultForm } from '../../api/dynamicForms';
 import WhatsAppButton from '../shared/WhatsAppButton';
 
 const LandingLayout = ({ resolveFooter = false }) => {
@@ -12,6 +13,11 @@ const LandingLayout = ({ resolveFooter = false }) => {
   const footerScope = resolveFooter
     ? (pageFooter?.locationKey === location.key ? pageFooter.scope : null)
     : 'landing';
+
+  useEffect(() => {
+    preloadDefaultForm().catch(() => {
+    });
+  }, []);
 
   useEffect(() => {
     const handleOpenModal = () => setIsModalOpen(true);
@@ -51,7 +57,7 @@ const LandingLayout = ({ resolveFooter = false }) => {
           ></div>
 
           {/* Modal Content Card */}
-          <div className="relative bg-white rounded-2xl shadow-2xl max-w-[880px] w-full max-h-[85dvh] overflow-y-auto z-10 transition-transform duration-300 transform scale-100 flex flex-col">
+          <div className="relative bg-white rounded-2xl shadow-2xl max-w-[880px] w-full h-[min(85dvh,560px)] overflow-y-auto z-10 transition-transform duration-300 transform scale-100 flex flex-col">
             <GetInTouch isModal={true} onClose={() => setIsModalOpen(false)} />
           </div>
         </div>

@@ -366,6 +366,15 @@ export const footerSchema = z.object({
     privacyPolicyUrl: footerLegalUrl.optional(),
     termsAndConditionsName: z.string().trim().max(100).optional(),
     termsAndConditionsUrl: footerLegalUrl.optional(),
+    legalLinks: z.array(
+      z.object({
+        label: z.string().trim().max(100),
+        url: footerLegalUrl.refine(
+          value => !/[\\\u0000-\u0020\u007f]/.test(value),
+          { message: "Enter a safe internal path or HTTP(S) URL." }
+        ),
+      })
+    ).max(20).optional(),
     reverseLinkColumns: z.boolean().optional(),
     linksTitle1: z.string().max(100).optional(),
     linksTitle2: z.string().max(100).optional(),

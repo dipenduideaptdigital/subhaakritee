@@ -3,7 +3,7 @@ import { FaInstagram, FaTwitter, FaFacebookF, FaLinkedinIn } from 'react-icons/f
 import { Link } from 'react-router-dom';
 import logo from '../../assets/logos/logo2.svg';
 import apiClient from '../../api/client';
-import { footerLegalLinkFields } from '../../config/footerLegalLinks';
+import { footerLegalLinkFields, getFooterLegalLinks, isSafeLegalLinkUrl } from '../../config/footerLegalLinks';
 import { defaultFooterData, isSafeFooterLink } from '../../config/footerDefaults';
 
 const defaultCompanyLinks = [
@@ -63,11 +63,13 @@ const Footer = ({ data, preview = false }) => {
 
   const links1 = footerData?.links1 || defaultSupportLinks;
   const links2 = footerData?.links2 || defaultCompanyLinks;
-  const legalLinks = footerLegalLinkFields.map(({ nameField, urlField, defaultName }) => ({
-    key: nameField,
-    label: footerData?.[nameField] ?? defaultName,
-    url: footerData?.[urlField],
-  })).filter(({ label, url }) => label && url && (!hasSnapshot || isSafeFooterLink(url)));
+  const legalLinks = getFooterLegalLinks(footerData)
+    .map(({ label, url }, index) => ({
+      key: index,
+      label: label.trim(),
+      url: url.trim(),
+    }))
+    .filter(({ label, url }) => label && isSafeLegalLinkUrl(url));
   const legalUrls = new Set([
     ...footerLegalLinkFields.map(({ previousUrl }) => previousUrl),
     ...legalLinks.map(({ url }) => url),
@@ -209,9 +211,15 @@ const Footer = ({ data, preview = false }) => {
           {legalLinks.length > 0 && (
             <nav aria-label="Legal" className="flex flex-wrap justify-center gap-x-4 gap-y-2">
               {legalLinks.map(({ key, label, url }) => (
-                <Link key={key} to={url} onClick={handleLinkClick} className="text-gray-300 hover:text-[#ffc300] transition-colors">
-                  {label}
-                </Link>
+                /^https?:\/\//i.test(url) ? (
+                  <a key={key} href={url} target="_blank" rel="noopener noreferrer" className="text-gray-300 hover:text-[#ffc300] transition-colors break-words">
+                    {label}
+                  </a>
+                ) : (
+                  <Link key={key} to={url} onClick={handleLinkClick} className="text-gray-300 hover:text-[#ffc300] transition-colors break-words">
+                    {label}
+                  </Link>
+                )
               ))}
             </nav>
           )}

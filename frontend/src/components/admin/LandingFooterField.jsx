@@ -4,10 +4,13 @@ import { X, Settings } from 'lucide-react';
 import FooterCustomization from './FooterCustomization';
 import apiClient from '../../api/client';
 import { makeFooterSnapshot, snapshotFromNormal, isSafeFooterLink } from '../../config/footerDefaults';
+import { validateFooterLegalLinks } from '../../config/footerLegalLinks';
 
 const button = 'inline-flex items-center gap-2 border border-zinc-300 dark:border-zinc-700 rounded-md px-3 py-2 text-sm font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800 focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-50';
 
 function validateFooter(data) {
+  const legalError = validateFooterLegalLinks(data.legalLinks);
+  if (legalError) return legalError;
   for (const field of ['instagram', 'twitter', 'facebook', 'linkedin', 'developerCreditUrl']) {
     if (data[field] && !isSafeFooterLink(data[field], true)) return 'Use a full HTTP(S) URL for ' + field + '.';
   }
@@ -99,7 +102,9 @@ function FooterDialog({ initial, onApply, onClose }) {
             <FooterCustomization footerData={draft}
               onChange={event => { const { name, value } = event.target; setDraft(prev => ({ ...prev, [name]: value })); }}
               onLinkChange={(key, index, field, value) => editLinks(key, links => links.map((link, i) => i === index ? { ...link, [field]: value } : link))}
-              onAddLink={key => editLinks(key, links => [...links, { label: 'New Link', url: '#' }])}
+              onAddLink={key => editLinks(key, links => [...links, key === 'legalLinks'
+                ? { label: '', url: '' }
+                : { label: 'New Link', url: '#' }])}
               onDeleteLink={(key, index) => editLinks(key, links => links.filter((_, i) => i !== index))}
               onMoveLink={(key, index, nextIndex) => editLinks(key, links => {
                 if (index < 0 || nextIndex < 0 || index >= links.length || nextIndex >= links.length) return links;
