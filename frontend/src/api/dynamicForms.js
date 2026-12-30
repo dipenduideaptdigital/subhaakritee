@@ -6,6 +6,12 @@ const idPath = id => encodeURIComponent(id);
 const data = async request => (await request).data;
 
 export const dynamicFormsApi = {
+  getLeadNotificationCount: signal => data(apiClient.get(`${admin}/lead-notifications`, {
+    signal, timeout: 10000
+  })),
+  openLeadNotifications: signal => data(apiClient.post(`${admin}/lead-notifications/read`, {}, {
+    signal, timeout: 10000
+  })),
   getPublic: (formId, signal) => data(apiClient.get(
     formId ? `${publicBase}/by-id/${idPath(formId)}` : `${publicBase}/default`, { signal }
   )),

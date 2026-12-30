@@ -16,6 +16,8 @@ const canPick = (req, res, next) => {
   next(new AppError("Form picker permission required.", 403));
 };
 router.use(authenticate, authorizeSystemRoles("SUPER_ADMIN", "ADMIN"));
+router.get("/lead-notifications", requirePermission("contact.view"), c.getLeadNotificationCount);
+router.post("/lead-notifications/read", requirePermission("contact.view"), c.openLeadNotifications);
 router.get("/", requirePermission("contact_form.view"), validate(formListQuery, "query"), c.list);
 router.post("/", requirePermission("contact_form.create"), validate(saveFormSchema), c.create);
 router.get("/published-list", canPick, c.published);

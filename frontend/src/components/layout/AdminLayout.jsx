@@ -11,6 +11,7 @@ import { logout } from '../../store/slices/authSlice';
 import { toggleTheme } from '../../store/slices/themeSlice';
 import { usePermission } from '../../hooks/usePermission'; 
 import apiClient from '../../api/client';
+import LeadNotificationBell from '../admin/LeadNotificationBell';
 import AdminSnowfall from './AdminSnowfall';
 
 const AdminLayout = () => {
@@ -383,14 +384,16 @@ const AdminLayout = () => {
         {/* Main Content */}
         <main className="flex-1 flex flex-col relative overflow-hidden bg-[#f4f4f5] dark:bg-[#09090b] w-full transition-colors duration-300">
           <header className="h-20 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between px-4 sm:px-10 z-10 shadow-sm shrink-0 transition-colors duration-300">
-            <div className="flex items-center gap-4">
-              <button className="md:hidden p-2 -ml-2 rounded-xl text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors" onClick={() => setIsMobileMenuOpen(true)}>
+            <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+              <button className="md:hidden shrink-0 p-2 -ml-2 rounded-xl text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors" onClick={() => setIsMobileMenuOpen(true)}>
                 <Menu className="w-6 h-6" />
               </button>
-              <h2 className="text-lg sm:text-xl font-semibold text-zinc-800 dark:text-zinc-100 tracking-tight">Admin Portal</h2>
+              <h2 className="truncate text-lg sm:text-xl font-semibold text-zinc-800 dark:text-zinc-100 tracking-tight">Admin Portal</h2>
             </div>
             <div className="flex items-center gap-2 sm:gap-4">
               <AdminSnowfall isDarkMode={isDarkMode} />
+
+              {hasPermission('contact.view') && <LeadNotificationBell key={user.id} />}
 
               {/* Theme Toggle Button */}
               <button 

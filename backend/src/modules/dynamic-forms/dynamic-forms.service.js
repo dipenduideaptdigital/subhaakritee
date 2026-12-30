@@ -203,6 +203,53 @@ export const submitForm = async (selector, body, metadata) => {
   return { submissionId: submission.id, successAction: getSettings(form).successAction };
 };
 
+const leadNotificationFilter = { deletedAt: null };
+
+export const getLeadNotificationCount = async (userId, db = prisma) => {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { leadNotificationsSeenAt: true }
+  });
+  if (!user) fail("Account not found.", 404);
+
+  const unreadCount = await db.contactSubmission.count({
+    where: {
+      ...leadNotificationFilter,
+      createdAt: { gte: user.leadNotificationsSeenAt }
+    }
+  });
+  return { unreadCount };
+};
+
+export const openLeadNotifications = async (userId, db = prisma) => {
+  return db.$transaction(async tx => {
+    const [row] = await tx.$queryRaw`SELECT CURRENT_TIMESTAMP(3) AS cutoff`;
+    const cutoff = row.cutoff;
+
+    const items = await tx.contactSubmission.findMany({
+      where: {
+        ...leadNotificationFilter,
+        createdAt: { lt: cutoff }
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: 10,
+      select: {
+        id: true,
+        formId: true,
+        createdAt: true,
+        form: { select: { name: true } }
+      }
+    });
+
+    await tx.user.updateMany({
+      where: { id: userId, leadNotificationsSeenAt: { lt: cutoff } },
+      data: { leadNotificationsSeenAt: cutoff }
+    });
+
+    return { items, unreadCount: 0 };
+  });
+};
+
 export const getFormSubmissions = async (id, query) => {
   if (!await prisma.contactForm.findUnique({ where: { id }, select: { id: true } })) fail("Form not found.", 404);
   const result = await contactService.getLeadSubmissionCollection({ ...query, formId: id });

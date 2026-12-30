@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE `users` ADD COLUMN `leadNotificationsSeenAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3);

@@ -27,6 +27,18 @@ export const submit = asyncHandler(async (req, res) => {
   const fingerprint = createHash("sha256").update(`${ipAddress}-${userAgent}`).digest("hex");
   response(res, await forms.submitForm(selector(req), req.body, { ipAddress, userAgent, fingerprint }), 201);
 });
+export const getLeadNotificationCount = asyncHandler(async (req, res) => {
+  const data = await forms.getLeadNotificationCount(req.user.id);
+  res.set("Cache-Control", "no-store");
+  response(res, data);
+});
+
+export const openLeadNotifications = asyncHandler(async (req, res) => {
+  const data = await forms.openLeadNotifications(req.user.id);
+  res.set("Cache-Control", "no-store");
+  response(res, data);
+});
+
 export const entries = asyncHandler(async (req, res) => {
   const result = await forms.getFormSubmissions(req.params.id, req.query);
   response(res, result.data, 200, result.meta);
