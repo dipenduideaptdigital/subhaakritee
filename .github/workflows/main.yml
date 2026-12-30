@@ -37,18 +37,23 @@ jobs:
             git log -1 --oneline
 
             # --- Backend ---
-            cd backend
-            npm install
-            npx prisma generate
-            npx prisma migrate deploy
-            if pm2 describe subhaakritee-backend > /dev/null 2>&1; then
-              pm2 restart subhaakritee-backend --update-env
-            else
-              pm2 start npm --name subhaakritee-backend --restart-delay 10000 --max-restarts 5 -- start
-            fi
-            pm2 save
-            cd ..
+           # --- Backend ---
+exec 2>&1        # keep errors in order with normal output
+set -x           # print each command before it runs
 
+cd backend
+npm install
+npx prisma generate
+npx prisma migrate deploy
+
+pm2 -v
+if pm2 describe subhaakritee-backend > /dev/null 2>&1; then
+  pm2 restart subhaakritee-backend --update-env
+else
+  pm2 start npm --name subhaakritee-backend --restart-delay 10000 --max-restarts 5 -- start
+fi
+pm2 save
+cd ..
             # --- Frontend ---
             cd frontend
             npm install
