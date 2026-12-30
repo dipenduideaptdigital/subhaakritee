@@ -160,7 +160,6 @@ const MediaLibrary = () => {
         </div>
       </div>
 
-      {/* Cloudinary Storage Accordion */}
       <details className="group mb-4 shrink-0 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden">
 
         {/* Accordion Header */}
