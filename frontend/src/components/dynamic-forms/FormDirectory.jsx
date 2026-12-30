@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Archive, Edit3, ArrowUpRight, Search, Inbox } from 'lucide-react';
+import { Plus, Archive, Edit3, ArrowRight, Search, Inbox, LayoutList, MessageSquare } from 'lucide-react';
 import { dynamicFormsApi } from '../../api/dynamicForms';
 import { usePermission } from '../../hooks/usePermission';
 import { errorMessage } from './formUtils';
@@ -42,10 +42,19 @@ export default function FormDirectory({ entries = false }) {
     catch (err) { setError(errorMessage(err, 'Could not archive form.')); }
     finally { setArchiving(null); }
   };
+  const HeaderIcon = entries ? Inbox : LayoutList;
   return <div className="space-y-4 pb-10 text-zinc-900 dark:text-zinc-100">
-    <header className="flex flex-wrap justify-between items-center gap-4">
-      <div><h1 className="text-2xl font-semibold tracking-tight">{entries ? 'Form entries' : 'Contact forms'}</h1><p className="text-sm text-zinc-500 mt-1">{entries ? 'Choose a form to review submissions.' : 'Manage form definitions, status and assignment.'}</p></div>
-      <div className="flex gap-2">
+    <header className={panel + ' flex flex-wrap items-center justify-between gap-4 p-4 sm:p-6'}>
+      <div className="flex min-w-0 items-center gap-3">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-blue-100 bg-blue-50 text-blue-600 dark:border-blue-900/50 dark:bg-blue-500/10 dark:text-blue-400">
+          <HeaderIcon className="h-5 w-5" aria-hidden="true"/>
+        </div>
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">{entries ? 'Form Entries' : 'Manage Forms'}</h1>
+          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{entries ? 'Choose a form to review submissions.' : 'Manage form definitions, status and assignment.'}</p>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
         {entries && <Link to="/admin/contacts/inbox/all" className={secondary}><Inbox className="w-4 h-4"/>All entries</Link>}
         {hasPermission('contact_form.create') && (
           <Link
@@ -59,22 +68,53 @@ export default function FormDirectory({ entries = false }) {
       </div>
     </header>
     <Notice message={error}/>
-    <div className={panel}>
-      <div className="flex flex-col sm:flex-row gap-3 p-4 border-b border-zinc-200 dark:border-zinc-800">
+    <div className={entries ? 'space-y-4' : panel + ' overflow-hidden'}>
+      <div className={(entries ? panel : 'border-b border-zinc-200 dark:border-zinc-800') + ' flex flex-col sm:flex-row items-stretch gap-3 p-4'}>
         <div className="relative flex-1 max-w-md"><Search className="absolute left-3 top-3 w-4 h-4 text-zinc-400"/><input aria-label="Search forms" className={input + ' pl-9'} maxLength={100} placeholder="Search forms…" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }}/></div>
         <select aria-label="Form status" className={input + ' sm:w-44'} value={status} onChange={e => { setStatus(e.target.value); setPage(1); }}><option value="">All statuses</option><option value="DRAFT">Draft</option><option value="PUBLISHED">Published</option><option value="ARCHIVED">Archived</option></select>
       </div>
-      {loading ? <Loading/> : failed ? <div className="p-6 text-center"><button className={secondary} onClick={() => setRefresh(value => value + 1)}>Retry</button></div> : !forms.length ? <p className="py-12 text-center text-sm text-zinc-500">No forms found.</p> : entries ?
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 p-4">{forms.map(form => <Link key={form.id} to={`/admin/contacts/inbox/${form.id}`} className="border border-zinc-200 dark:border-zinc-700 rounded-lg p-4 hover:border-zinc-400 dark:hover:border-zinc-500 focus-visible:outline-2 focus-visible:outline-blue-500 transition-colors space-y-4">
-          <div className="flex justify-between items-start gap-2"><h2 className="font-semibold break-words min-w-0">{form.title || form.name}</h2><Status value={form.status}/></div>
-          <p className="font-mono text-xs text-zinc-500 break-all">/{form.slug} · v{form.version}</p>
-          <div className="flex justify-between items-end border-t border-zinc-200 dark:border-zinc-800 pt-3"><div><span className="block text-2xl font-semibold tabular-nums">{form._count?.submissions || 0}</span><span className="text-xs text-zinc-500">Entries</span></div><ArrowUpRight className="w-5 h-5 text-zinc-400"/></div>
-        </Link>)}</div> :
+      {loading ? <div className={entries ? panel : ''}><Loading/></div> : failed ? <div className={(entries ? panel : '') + ' p-6 text-center'}><button className={secondary} onClick={() => setRefresh(value => value + 1)}>Retry</button></div> : !forms.length ? (
+        <div className={(entries ? panel : '') + ' flex flex-col items-center justify-center gap-2 px-4 py-12 text-center'}>
+          <Inbox className="h-7 w-7 text-zinc-400" aria-hidden="true"/>
+          <p className="text-sm font-medium">No forms found.</p>
+          <p className="text-xs text-zinc-500">{search || status ? 'Try a different search or status.' : 'Create a form to get started.'}</p>
+        </div>
+      ) : entries ?
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          {forms.map(form => (
+            <Link
+              key={form.id}
+              to={`/admin/contacts/inbox/${form.id}`}
+              className={panel + ' group flex min-w-0 flex-col p-4 transition-colors hover:border-blue-400 dark:hover:border-blue-500/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500'}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
+                  <MessageSquare className="h-5 w-5" aria-hidden="true"/>
+                </span>
+                <Status value={form.status}/>
+              </div>
+              <div className="my-4 min-w-0 flex-1">
+                <h2 className="truncate text-base font-semibold" title={form.title || form.name}>{form.title || form.name}</h2>
+                <div className="mt-1 flex items-center gap-2 text-xs font-mono text-zinc-500 dark:text-zinc-400">
+                  <span className="min-w-0 truncate">/{form.slug}</span>
+                  <span className="shrink-0 tabular-nums">v{form.version}</span>
+                </div>
+              </div>
+              <div className="flex items-end justify-between gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+                <div className="min-w-0">
+                  <span className="block text-2xl font-semibold leading-none tabular-nums">{form._count?.submissions || 0}</span>
+                  <span className="mt-1 block text-xs text-zinc-500">Entries</span>
+                </div>
+                <ArrowRight className="h-4 w-4 shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5 group-hover:text-blue-600 dark:group-hover:text-blue-400" aria-hidden="true"/>
+              </div>
+            </Link>
+          ))}
+        </div> :
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">
             <thead className="bg-zinc-50 text-left text-xs text-zinc-500 dark:bg-zinc-800/50 dark:text-zinc-400">
               <tr>
-                {['Form', 'Status', 'Version', 'Entries'].map(label => <th key={label} scope="col" className="px-4 py-3 font-medium">{label}</th>)}
+                {['Form title', 'Slug', 'Status', 'Entries'].map(label => <th key={label} scope="col" className={`px-4 py-3 font-medium uppercase tracking-wide ${label === 'Entries' ? 'text-center' : ''}`}>{label}</th>)}
                 <th scope="col" className="px-4 py-3 text-right font-medium">Actions</th>
               </tr>
             </thead>
@@ -85,13 +125,15 @@ export default function FormDirectory({ entries = false }) {
 
                 return (
                   <tr key={form.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/30">
-                    <td className="px-4 py-3">
-                      <p className="font-medium">{title}</p>
-                      <p className="break-all font-mono text-xs text-zinc-500">/{form.slug}</p>
+                    <td className="px-4 py-4">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-semibold break-words">{title}</p>
+                        <span className="font-mono text-xs text-zinc-500 tabular-nums">v{form.version}</span>
+                      </div>
                     </td>
-                    <td className="px-4 py-3"><Status value={form.status} /></td>
-                    <td className="px-4 py-3 tabular-nums">v{form.version}</td>
-                    <td className="px-4 py-3 tabular-nums">
+                    <td className="px-4 py-4 break-all font-mono text-xs text-zinc-500">/{form.slug}</td>
+                    <td className="px-4 py-4"><Status value={form.status} /></td>
+                    <td className="px-4 py-4 text-center tabular-nums">
                       {hasPermission('contact.view') ? (
                         <Link
                           to={`/admin/contacts/inbox/${form.id}`}
@@ -134,7 +176,9 @@ export default function FormDirectory({ entries = false }) {
             </tbody>
           </table>
         </div>}
-      <Pagination page={page} meta={meta} onChange={setPage} disabled={loading || failed}/>
+      <div className={entries ? panel + ' overflow-hidden [&>div]:border-t-0' : ''}>
+        <Pagination page={page} meta={meta} onChange={setPage} disabled={loading || failed}/>
+      </div>
     </div>
   </div>;
 }

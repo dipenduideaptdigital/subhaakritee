@@ -11,6 +11,7 @@ import { logout } from '../../store/slices/authSlice';
 import { toggleTheme } from '../../store/slices/themeSlice';
 import { usePermission } from '../../hooks/usePermission'; 
 import apiClient from '../../api/client';
+import AdminSnowfall from './AdminSnowfall';
 
 const AdminLayout = () => {
   const navigate = useNavigate();
@@ -388,7 +389,9 @@ const AdminLayout = () => {
               </button>
               <h2 className="text-lg sm:text-xl font-semibold text-zinc-800 dark:text-zinc-100 tracking-tight">Admin Portal</h2>
             </div>
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 sm:gap-4">
+              <AdminSnowfall isDarkMode={isDarkMode} />
+
               {/* Theme Toggle Button */}
               <button 
                 // onClick={toggleTheme}

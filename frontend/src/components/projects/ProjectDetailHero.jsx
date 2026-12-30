@@ -8,10 +8,9 @@ const ProjectDetailHero = ({ project }) => {
   const bgImageUrl = resolveAssetUrl(project.coverImage?.url || project.featuredImage?.url, '/default-project.png');
 
   return (
-    <div 
-      className="relative w-full mx-auto flex items-center justify-center bg-zinc-950 overflow-hidden h-[280px] sm:h-[380px] lg:h-[520px]"
+    <div
+      className="relative w-full flex items-center justify-center bg-zinc-950 overflow-hidden h-[280px] sm:h-[380px] lg:h-[520px]"
       style={{
-        maxWidth: '1728px',
         top: '-6px',
         opacity: 1,
         transform: 'rotate(0deg)'
