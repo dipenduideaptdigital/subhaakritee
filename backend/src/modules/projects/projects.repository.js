@@ -2,8 +2,31 @@ import { prisma } from "../../config/db.js";
 import { AppError } from "../../shared/errors/AppError.js";
 import { originalTrashValue, rethrowTrashConflict } from "../../shared/utils/contentTrash.js";
 
-export const create = async (data) => {
-  return prisma.project.create({ data });
+const projectDetailInclude = {
+  featuredImage: true,
+  coverImage: true,
+  innerImage: true,
+  galleryImages: {
+    include: { media: true },
+    orderBy: { sortOrder: "asc" },
+  },
+};
+
+const saveGallery = async (tx, projectId, imageIds) => {
+  await tx.projectGalleryImage.deleteMany({ where: { projectId } });
+  if (imageIds.length > 0) {
+    await tx.projectGalleryImage.createMany({
+      data: imageIds.map((mediaId, sortOrder) => ({ projectId, mediaId, sortOrder })),
+    });
+  }
+};
+
+export const create = async (data, galleryImageIds = []) => {
+  return prisma.$transaction(async (tx) => {
+    const project = await tx.project.create({ data });
+    if (galleryImageIds.length > 0) await saveGallery(tx, project.id, galleryImageIds);
+    return tx.project.findUnique({ where: { id: project.id }, include: projectDetailInclude });
+  });
 };
 
 export const findAll = async ({ skip, take, where, orderBy }) => {
@@ -23,21 +46,26 @@ export const findAll = async ({ skip, take, where, orderBy }) => {
 export const findById = async (id) => {
   return prisma.project.findUnique({
     where: { id, deletedAt: null },
-    include: { featuredImage: true }
+    include: projectDetailInclude
   });
 };
 
 export const findBySlug = async (slug) => {
   return prisma.project.findUnique({
     where: { slug, deletedAt: null },
-    include: { featuredImage: true }
+    include: projectDetailInclude
   });
 };
 
-export const update = async (id, data) => {
-  return prisma.project.update({
-    where: { id, deletedAt: null },
-    data
+export const update = async (id, data, galleryImageIds) => {
+  return prisma.$transaction(async (tx) => {
+    // Update the parent first, so the project and gallery are saved together.
+    await tx.project.update({ where: { id, deletedAt: null }, data });
+    // Undefined = leave gallery unchanged; [] = intentionally clear it.
+    if (galleryImageIds !== undefined) {
+      await saveGallery(tx, id, galleryImageIds);
+    }
+    return tx.project.findUnique({ where: { id }, include: projectDetailInclude });
   });
 };
 

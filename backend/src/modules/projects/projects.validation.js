@@ -21,6 +21,12 @@ export const createProjectSchema = z.object({
   .nullable()
   .transform(val => val === "" ? null : val),
 
+  coverImageId: z.string().trim().min(5, "Invalid cover image").or(z.literal("")).nullable().optional()
+    .transform(val => val === "" ? null : val),
+  innerImageId: z.string().trim().min(5, "Invalid inner image").or(z.literal("")).nullable().optional()
+    .transform(val => val === "" ? null : val),
+  galleryImageIds: z.array(z.string().trim().min(5, "Invalid gallery image ID")).max(30).optional(),
+
   metaTitle: z.string().max(100).optional().nullable(),
   metaDescription: z.string().max(500).optional().nullable(),
   status: z.enum(PROJECT_STATUS).default("PUBLISHED").optional(),

@@ -3,10 +3,86 @@ import { prisma } from "../../config/db.js";
 import { AppError } from "../../shared/errors/AppError.js";
 import { StatusCodes } from "http-status-codes";
 import { logger } from "../../config/logger.js";
-import { uploadBufferToCloudinary, deleteFromCloudinary } from "../../shared/services/cloudinary.service.js";
+import {
+  uploadBufferToCloudinary,
+  deleteFromCloudinary,
+  getCloudinaryStorageUsage,
+  CLOUDINARY_STORAGE_LIMIT_BYTES,
+  MANAGED_MEDIA_FOLDER,
+  MANAGED_MEDIA_URL_PREFIX,
+} from "../../shared/services/cloudinary.service.js";
 import { processImageBuffer } from "../../shared/utils/imageProcessor.js";
 
-export const saveUploadedFile = async (file, userId) => {
+let mediaMutationQueue = Promise.resolve();
+let uncertainUploadBytes = 0;
+
+const withMediaMutationLock = (task) => {
+  const result = mediaMutationQueue.then(task);
+  mediaMutationQueue = result.catch(() => {});
+  return result;
+};
+
+const managedMediaWhere = {
+  OR: [
+    { filename: { startsWith: MANAGED_MEDIA_FOLDER } },
+    { url: { startsWith: MANAGED_MEDIA_URL_PREFIX } },
+  ],
+};
+
+const getStorageStatus = async () => {
+  const limitBytes = CLOUDINARY_STORAGE_LIMIT_BYTES;
+  try {
+    const report = await getCloudinaryStorageUsage();
+    const [originals, recent] = await Promise.all([
+      prisma.media.aggregate({
+        where: managedMediaWhere,
+        _sum: { size: true },
+      }),
+      prisma.media.aggregate({
+        where: {
+          ...managedMediaWhere,
+          createdAt: { gte: new Date(report.reportDay) },
+        },
+        _sum: { size: true },
+      }),
+    ]);
+
+    const originalsBytes = originals._sum.size ?? 0;
+    const recentBytes = recent._sum.size ?? 0;
+    const usedBytes = Math.max(originalsBytes, report.usedBytes + recentBytes) +
+      uncertainUploadBytes;
+
+    return {
+      status: usedBytes >= limitBytes ? "full" : "available",
+      usedBytes,
+      reportedBytes: report.usedBytes,
+      remainingBytes: Math.max(0, limitBytes - usedBytes),
+      limitBytes,
+      reportedAt: report.reportedAt,
+    };
+  } catch (error) {
+    logger.error({ reason: error.message }, "Cloudinary storage check unavailable");
+    return {
+      status: "unavailable",
+      usedBytes: null,
+      reportedBytes: null,
+      remainingBytes: null,
+      limitBytes,
+      reportedAt: null,
+    };
+  }
+};
+
+const assertStorageAvailable = (storage, bytes) => {
+  if (storage.status === "unavailable") {
+    throw new AppError("Cloudinary storage usage is unavailable. Please try again later.", 503);
+  }
+  if (storage.status === "full" || bytes > storage.remainingBytes) {
+    throw new AppError("Maximum 6 GB storage limit reached, or this image exceeds the available storage. Delete unused images and wait for usage to refresh.", 409);
+  }
+};
+
+export const saveUploadedFile = (file, userId) => withMediaMutationLock(async () => {
   if (!file || !file.buffer) {
     throw new AppError("No file buffer provided", StatusCodes.BAD_REQUEST);
   }
@@ -31,11 +107,19 @@ export const saveUploadedFile = async (file, userId) => {
   }
 
   const processed = await processImageBuffer(file.buffer);
-  
+
+  const storage = await getStorageStatus();
+  const uploadBytes = processed.mainBuffer.length;
+  assertStorageAvailable(storage, uploadBytes);
+
   let mainUpload;
 
   try {
     mainUpload = await uploadBufferToCloudinary(processed.mainBuffer, "main");
+
+    const storedBytes = Number.isSafeInteger(mainUpload.bytes) && mainUpload.bytes > 0
+      ? mainUpload.bytes : uploadBytes;
+    assertStorageAvailable(storage, storedBytes);
 
     const parts = mainUpload.secure_url.split('/upload/');
     const dynamicThumbUrl = `${parts[0]}/upload/c_fill,w_300,h_300,q_auto,f_auto/${parts[1]}`;
@@ -47,7 +131,7 @@ export const saveUploadedFile = async (file, userId) => {
         filename: mainUpload.public_id,
         originalName: file.originalname,
         mimeType: processed.mimeType,
-        size: Number.isInteger(mainUpload.bytes) ? mainUpload.bytes : processed.finalSize,
+        size: storedBytes,
         width: mainUpload.width,
         height: mainUpload.height,
         url: mainUpload.secure_url,
@@ -67,7 +151,20 @@ export const saveUploadedFile = async (file, userId) => {
       reason: error.message,
     }, "Media upload failed");
 
-    if (mainUpload?.public_id) await deleteFromCloudinary(mainUpload.public_id);
+    if (mainUpload?.public_id) {
+      try {
+        await deleteFromCloudinary(mainUpload.public_id);
+      } catch (cleanupError) {
+        uncertainUploadBytes += Number.isSafeInteger(mainUpload.bytes) && mainUpload.bytes > 0
+          ? mainUpload.bytes : uploadBytes;
+        logger.error({
+          publicId: mainUpload.public_id,
+          reason: cleanupError.message,
+        }, "Cloudinary upload rollback failed; reconcile this asset manually");
+      }
+    }
+
+    if (error instanceof AppError) throw error;
 
     if (!mainUpload) {
       const tooLarge = providerStatus === 413 ||
@@ -80,7 +177,7 @@ export const saveUploadedFile = async (file, userId) => {
 
     throw new AppError("Failed to save media metadata to the database.", StatusCodes.INTERNAL_SERVER_ERROR);
   }
-};
+});
 
 export const saveMultipleFiles = async (files, userId) => {
   if (!files || files.length === 0) {
@@ -131,13 +228,16 @@ export const getMediaList = async (query) => {
     prisma.media.count({ where })
   ]);
 
+  const storage = await getStorageStatus();
+
   return {
     media,
     meta: {
       total,
       page: Number(page),
       limit: Number(limit),
-      totalPages: Math.ceil(total / Number(limit))
+      totalPages: Math.ceil(total / Number(limit)),
+      storage
     }
   };
 };
@@ -152,18 +252,22 @@ export const getMediaById = async (id) => {
   return media;
 };
 
-export const deleteMediaItem = async (id) => {
+export const deleteMediaItem = (id) => withMediaMutationLock(async () => {
   const media = await getMediaById(id);
 
-  try {
-    if (media.filename) {
-      await deleteFromCloudinary(media.filename);
-    }
-  } catch (error) {
-    logger.error(`Failed to delete media ${id} from Cloudinary. Proceeding to delete from DB.`, error);
+  if (!media.filename?.startsWith(MANAGED_MEDIA_FOLDER) ||
+      !media.url?.startsWith(MANAGED_MEDIA_URL_PREFIX)) {
+    throw new AppError("This image is not a verified Subhaakritee Cloudinary asset. Check its original storage before deleting.", 409);
   }
-  
+
+  try {
+    await deleteFromCloudinary(media.filename);
+  } catch (error) {
+    logger.error({ id, reason: error.message }, "Cloudinary deletion failed; media record retained");
+    throw new AppError("Cloudinary deletion failed. The media record was retained. Please try again.", 502);
+  }
+
   await prisma.media.delete({ where: { id } });
-  
+
   return { message: "Media deleted successfully" };
-};
+});

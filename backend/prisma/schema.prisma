@@ -234,6 +234,9 @@ model Media {
   featuredInPages Page[]    
   featuredInBlogs Blog[]    
   featuredInProjects Project[] @relation("ProjectFeaturedImage")
+  coverInProjects    Project[] @relation("ProjectCoverImage")
+  innerInProjects    Project[] @relation("ProjectInnerImage")
+  projectGalleryImages ProjectGalleryImage[]
 
   ogImageForPages Page[]    @relation("PageOgImage")
   ogImageForBlogs Blog[]    @relation("BlogOgImage")
@@ -631,6 +634,12 @@ model Project {
   featuredImageId String?
   featuredImage   Media?     @relation("ProjectFeaturedImage", fields: [featuredImageId], references: [id], onDelete: SetNull)
 
+  coverImageId    String?
+  coverImage      Media?     @relation("ProjectCoverImage", fields: [coverImageId], references: [id], onDelete: SetNull)
+  innerImageId    String?
+  innerImage      Media?     @relation("ProjectInnerImage", fields: [innerImageId], references: [id], onDelete: SetNull)
+  galleryImages   ProjectGalleryImage[]
+
   metaTitle       String?
   metaDescription String?    @db.Text
   
@@ -644,5 +653,21 @@ model Project {
   @@index([category])
   @@index([status])
   @@index([deletedAt])
+  @@index([coverImageId])
+  @@index([innerImageId])
   @@map("projects")
+}
+
+model ProjectGalleryImage {
+  projectId String
+  mediaId   String
+  sortOrder Int     @default(0)
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  media     Media   @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, mediaId])
+  @@index([projectId, sortOrder])
+  @@index([mediaId])
+  @@map("project_gallery_images")
 }

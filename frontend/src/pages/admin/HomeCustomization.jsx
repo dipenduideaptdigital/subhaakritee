@@ -7,6 +7,7 @@ import AboutCustomization from '../../components/admin/AboutCustomization';
 import OurServicesCustomization from '../../components/admin/OurServicesCustomization';
 import HowWeWorkCustomization from '../../components/admin/HowWeWorkCustomization';
 import OurProjectsCustomization from '../../components/admin/OurProjectsCustomization';
+import { normalizeHomepageProjectSettings } from '../../config/homepageProjects';
 import PanoramasCustomization from '../../components/admin/PanoramasCustomization';
 import TeamCustomization from '../../components/admin/TeamCustomization';
 import TestimonialsCustomization from '../../components/admin/TestimonialsCustomization';
@@ -170,13 +171,7 @@ const HomeCustomization = () => {
     badgeText: 'OUR PROJECT',
     title: 'Creative [Projects That Define] Our Style',
     description: 'Our portfolio showcases a diverse range of projects, from beautifully crafted residential spaces functional and stylish commercial interiors.',
-    projects: [
-      { id: 1, category: 'LANDSCAPE', title: 'Art Deco Revival', description: 'Improving homes with expert craftsmanship for years', image: '' },
-      { id: 2, category: 'RESIDENTIAL', title: 'Modern Minimalist', description: 'Improving homes with expert craftsmanship for years', image: '' },
-      { id: 3, category: 'SINGLE HOME', title: 'Urban Oasis', description: 'Improving homes with expert craftsmanship for years', image: '' },
-      { id: 4, category: 'OFFICE AREA', title: 'Corporate Elegance', description: 'Improving homes with expert craftsmanship for years', image: '' },
-      { id: 5, category: 'COMMERCIAL', title: 'Retail Experience', description: 'Improving homes with expert craftsmanship for years', image: '' }
-    ],
+    ...normalizeHomepageProjectSettings(),
     bottomImage: ''
   });
 
@@ -293,8 +288,6 @@ const HomeCustomization = () => {
   const [previewOurServicesMain, setPreviewOurServicesMain] = useState('');
   const [previewOurServicesBottom, setPreviewOurServicesBottom] = useState('');
   const [previewHowWeWorkSteps, setPreviewHowWeWorkSteps] = useState(['', '', '', '']);
-  const [previewOurProjectsBottom, setPreviewOurProjectsBottom] = useState('');
-  const [previewOurProjectsList, setPreviewOurProjectsList] = useState(['', '', '', '', '']);
   const [previewPanoramasView, setPreviewPanoramasView] = useState('');
   const [previewTeamImage, setPreviewTeamImage] = useState('');
   const [previewTestimonialsMain, setPreviewTestimonialsMain] = useState(['', '', '']);
@@ -311,8 +304,6 @@ const HomeCustomization = () => {
   const ourServicesMainRef = useRef(null);
   const ourServicesBottomRef = useRef(null);
   const howWeWorkStepImageRefs = useRef([]);
-  const ourProjectsBottomRef = useRef(null);
-  const projectImageRefs = useRef([]);
   const panoramasViewRef = useRef(null);
   const teamImageRef = useRef(null);
   const testimonialsMainRef = useRef(null);
@@ -457,11 +448,12 @@ const HomeCustomization = () => {
       if (ourProjectsRes.status === 'fulfilled' && ourProjectsRes.value.data?.data?.content) {
         const content = ourProjectsRes.value.data.data.content;
         if (Object.keys(content).length > 0) {
-          setOurProjectsData(content);
-          if (content.bottomImage) setPreviewOurProjectsBottom(getAssetUrl(content.bottomImage));
-          if (content.projects) {
-            setPreviewOurProjectsList(content.projects.map(p => p.image ? getAssetUrl(p.image) : ''));
-          }
+          const { projects: _legacyProjects, ...savedSettings } = content;
+          setOurProjectsData(prev => ({
+            ...prev,
+            ...savedSettings,
+            ...normalizeHomepageProjectSettings(savedSettings),
+          }));
         }
       }
 
@@ -684,14 +676,6 @@ const HomeCustomization = () => {
     setOurProjectsData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleOurProjectsItemChange = (index, field, value) => {
-    setOurProjectsData(prev => {
-      const updatedProjects = [...prev.projects];
-      updatedProjects[index] = { ...updatedProjects[index], [field]: value };
-      return { ...prev, projects: updatedProjects };
-    });
-  };
-
   // Panoramas
   const handlePanoramasInputChange = (e) => {
     const { name, value } = e.target;
@@ -842,7 +826,6 @@ const HomeCustomization = () => {
       else if (type === 'about') setPreviewAbout(event.target.result);
       else if (type === 'serviceMain') setPreviewOurServicesMain(event.target.result);
       else if (type === 'serviceBottom') setPreviewOurServicesBottom(event.target.result);
-      else if (type === 'projectsBottom') setPreviewOurProjectsBottom(event.target.result);
       else if (type === 'panoramaView') setPreviewPanoramasView(event.target.result);
       else if (type === 'team') setPreviewTeamImage(event.target.result);
       else if (type === 'testimonialsMain') {
@@ -882,7 +865,6 @@ const HomeCustomization = () => {
         else if (type === 'about') setAboutData(prev => ({ ...prev, image: uploadedUrl }));
         else if (type === 'serviceMain') setOurServicesData(prev => ({ ...prev, image: uploadedUrl }));
         else if (type === 'serviceBottom') setOurServicesData(prev => ({ ...prev, bottomImage: uploadedUrl }));
-        else if (type === 'projectsBottom') setOurProjectsData(prev => ({ ...prev, bottomImage: uploadedUrl }));
         else if (type === 'panoramaView') setPanoramasData(prev => ({ ...prev, image: uploadedUrl }));
         else if (type === 'team') setTeamData(prev => ({ ...prev, image: uploadedUrl }));
         else if (type === 'testimonialsMain') {
@@ -951,51 +933,6 @@ const HomeCustomization = () => {
     }
   };
 
-  const handleProjectImageUpload = async (e, index) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      setPreviewOurProjectsList(prev => {
-        const newList = [...prev];
-        newList[index] = event.target.result;
-        return newList;
-      });
-    };
-    reader.readAsDataURL(file);
-
-    const formData = new FormData();
-    formData.append('image', file);
-
-    try {
-      setErrorMsg('');
-      const res = await apiClient.post('/uploads/image', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      const { data } = res;
-      if (data.success && data.data.url) {
-        const uploadedUrl = data.data.url;
-        setOurProjectsData(prev => {
-          const newProjects = [...prev.projects];
-          newProjects[index] = { ...newProjects[index], image: uploadedUrl };
-          return { ...prev, projects: newProjects };
-        });
-      }
-    } catch (error) {
-      console.error(`Failed to upload project ${index} image:`, error);
-      const errorDetail = error.response?.data?.message || 'File must be an image (Max 5MB)';
-      setErrorMsg(`Upload Failed: ${errorDetail}`);
-      
-      setPreviewOurProjectsList(prev => {
-        const newList = [...prev];
-        newList[index] = ourProjectsData.projects[index]?.image ? getAssetUrl(ourProjectsData.projects[index].image) : '';
-        return newList;
-      });
-    } finally {
-      e.target.value = '';
-    }
-  };
 
   const handleBlogPostImageUpload = async (e, index) => {
     const file = e.target.files[0];
@@ -1179,7 +1116,10 @@ const HomeCustomization = () => {
       else if (activeTab === 'about') payload = { content: aboutData };
       else if (activeTab === 'our_services') payload = { content: ourServicesData };
       else if (activeTab === 'how_we_work') payload = { content: howWeWorkData };
-      else if (activeTab === 'our_projects') payload = { content: ourProjectsData };
+      else if (activeTab === 'our_projects') {
+        const { projects: _legacyProjects, ...settings } = ourProjectsData;
+        payload = { content: { ...settings, ...normalizeHomepageProjectSettings(settings) } };
+      }
       else if (activeTab === 'panoramas') payload = { content: panoramasData };
       else if (activeTab === 'our_clients') payload = { content: ourClientsData };
       else if (activeTab === 'team') payload = { content: teamData };
@@ -1380,14 +1320,7 @@ const HomeCustomization = () => {
       {activeTab === 'our_projects' && (
         <OurProjectsCustomization
           ourProjectsData={ourProjectsData}
-          onChange={handleOurProjectsInputChange}
-          onProjectItemChange={handleOurProjectsItemChange}
-          onProjectImageUpload={handleProjectImageUpload}
-          previewProjects={previewOurProjectsList}
-          previewBottom={previewOurProjectsBottom}
-          bottomImageRef={ourProjectsBottomRef}
-          projectImageRefs={projectImageRefs}
-          onImageUpload={handleImageUpload}
+           onChange={handleOurProjectsInputChange}
         />
       )}
 

@@ -5,7 +5,7 @@ import { resolveAssetUrl } from '../../utils/assetResolver';
 const ProjectDetailHero = ({ project }) => {
   if (!project) return null;
 
-  const bgImageUrl = resolveAssetUrl(project.featuredImage?.url || project.featuredImageId, '/default-project.png');
+  const bgImageUrl = resolveAssetUrl(project.coverImage?.url || project.featuredImage?.url, '/default-project.png');
 
   return (
     <div 

@@ -3,28 +3,57 @@ import { AppError } from "../../shared/errors/AppError.js";
 import { generateSlug } from "../../shared/utils/slugify.js"; 
 import { prisma } from "../../config/db.js";
 
-const resolveImageId = async (imageUrlOrId) => {
+const resolveImageId = async (imageUrlOrId, label) => {
   if (!imageUrlOrId || imageUrlOrId.trim() === "") return null;
-  if (!imageUrlOrId.includes("/")) return imageUrlOrId; 
 
-  try {
-    let media = await prisma.media.findFirst({
-      where: { url: imageUrlOrId }
+  const value = imageUrlOrId.trim();
+  const activeImage = { deletedAt: null, mimeType: { startsWith: "image/" } };
+  let media;
+  if (!value.includes("/")) {
+    media = await prisma.media.findFirst({
+      where: { id: value, ...activeImage },
+      select: { id: true },
     });
-    if (media) return media.id;
-
-    if (imageUrlOrId.startsWith("http")) {
-      const urlObj = new URL(imageUrlOrId);
-      media = await prisma.media.findFirst({
-        where: { url: urlObj.pathname }
-      });
-      if (media) return media.id;
+  } else {
+    const urls = [value];
+    if (/^https?:\/\//i.test(value)) {
+      try {
+        urls.push(new URL(value).pathname);
+      } catch {
+        throw new AppError(`Invalid ${label} URL`, 400);
+      }
     }
-    
-    return null;
-  } catch (error) {
-    return null;
+    media = await prisma.media.findFirst({
+      where: { url: { in: urls }, ...activeImage },
+      select: { id: true },
+    });
   }
+  if (!media) throw new AppError(`Invalid or unavailable ${label}. Select an image from the Media Library.`, 400);
+  return media.id;
+};
+
+const prepareProjectImages = async (input) => {
+  const { galleryImageIds, ...data } = input;
+  for (const [field, label] of [
+    ["featuredImageId", "featured image"],
+    ["coverImageId", "cover image"],
+    ["innerImageId", "inner image"],
+  ]) {
+    // Partial PATCH must not clear omitted fields.
+    if (data[field] !== undefined) data[field] = await resolveImageId(data[field], label);
+  }
+
+  const ids = galleryImageIds === undefined ? undefined : [...new Set(galleryImageIds)];
+  if (ids?.length) {
+    const media = await prisma.media.findMany({
+      where: { id: { in: ids }, deletedAt: null, mimeType: { startsWith: "image/" } },
+      select: { id: true },
+    });
+    if (media.length !== ids.length) {
+      throw new AppError("One or more gallery images are unavailable. Select images from the Media Library.", 400);
+    }
+  }
+  return { data, galleryImageIds: ids };
 };
 
 export const createProject = async (data) => {
@@ -35,9 +64,8 @@ export const createProject = async (data) => {
     slug = `${slug}-${Date.now().toString().slice(-4)}`;
   }
   
-  data.featuredImageId = await resolveImageId(data.featuredImageId);
-  
-  return repository.create({ ...data, slug });
+  const images = await prepareProjectImages(data);
+  return repository.create({ ...images.data, slug }, images.galleryImageIds);
 };
 
 export const getProjects = async (query) => {
@@ -88,9 +116,8 @@ export const updateProject = async (id, data) => {
     }
   }
 
-  data.featuredImageId = await resolveImageId(data.featuredImageId);
-
-  return repository.update(id, data);
+  const images = await prepareProjectImages(data);
+  return repository.update(id, images.data, images.galleryImageIds);
 };
 
 export const deleteProject = async (id) => {

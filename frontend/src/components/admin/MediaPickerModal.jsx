@@ -21,6 +21,7 @@ const MediaPickerModal = ({ isOpen, onClose, onSelect }) => {
     } catch (error) {
       console.error("Failed to fetch media:", error);
       setMediaList([]);
+      setMeta(null);
     } finally {
       setLoading(false);
     }
@@ -35,9 +36,14 @@ const MediaPickerModal = ({ isOpen, onClose, onSelect }) => {
     return () => clearTimeout(timer);
   }, [searchTerm, isOpen, fetchMedia]);
 
+  const storage = meta?.storage;
+  const uploadBlocked = storage?.status !== 'available';
+  const uploadDisabled = uploading || loading || uploadBlocked;
+
   const handleUpload = async (e) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (files.length === 0 || uploadDisabled) return;
 
     const formData = new FormData();
     if (files.length === 1) {
@@ -52,15 +58,22 @@ const MediaPickerModal = ({ isOpen, onClose, onSelect }) => {
       if (files.length === 1) {
         res = await mediaApi.uploadImage(formData);
       } else {
-        await mediaApi.uploadMultipleImages(formData);
+        res = await mediaApi.uploadMultipleImages(formData);
+      }
+      if (files.length > 1) {
+        const uploaded = Array.isArray(res?.data) ? res.data.length : 0;
+        if (uploaded < files.length) {
+          alert(`${uploaded} of ${files.length} images accepted. Some files were not uploaded. Check available storage or image limits.`);
+        }
       }
       setPage(1);
-      fetchMedia(searchTerm, 1);
+      await fetchMedia(searchTerm, 1);
       if (files.length === 1 && res?.data) {
         setSelectedMedia(res.data);
       }
     } catch (err) {
       alert(err.response?.data?.message || 'Upload failed');
+      await fetchMedia(searchTerm, page);
     } finally {
       setUploading(false);
     }
@@ -90,7 +103,7 @@ const MediaPickerModal = ({ isOpen, onClose, onSelect }) => {
               </span>
             )}
           </div>
-          <button onClick={onClose} className="p-2 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-800 rounded-full transition-colors cursor-pointer">
+          <button type="button" onClick={onClose} className="p-2 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-800 rounded-full transition-colors cursor-pointer">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -103,15 +116,31 @@ const MediaPickerModal = ({ isOpen, onClose, onSelect }) => {
               type="text" 
               placeholder="Search images..." 
               value={searchTerm}
+              onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-9 pr-4 py-2 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 rounded-lg text-sm focus:outline-none focus:border-blue-500 dark:focus:border-blue-400 focus:ring-1 focus:ring-blue-500 dark:focus:ring-blue-400/50 transition-colors"
             />
           </div>
-          <label className="inline-flex items-center gap-2 px-4 py-2 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 rounded-lg text-sm font-medium transition-colors cursor-pointer">
+          <label className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${uploadDisabled ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-400 cursor-not-allowed' : 'bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 cursor-pointer'}`}>
             {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-            {uploading ? 'Uploading...' : 'Upload New'}
-            <input type="file" multiple accept="image/*" className="hidden" onChange={handleUpload} disabled={uploading} />
+            {uploading ? 'Uploading...' : storage?.status === 'full' ? 'Storage full' : 'Upload New'}
+            <input type="file" multiple accept="image/*" className="hidden" onChange={handleUpload} disabled={uploadDisabled} />
           </label>
+        </div>
+
+        <div className="shrink-0 px-6 py-2 border-b border-zinc-100 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400" role="status">
+          <span>
+            {loading && !storage
+              ? 'Checking Cloudinary storage…'
+              : storage?.status === 'full'
+                ? 'Maximum 6 GB storage reached. Select an existing image.'
+                : storage?.status === 'available'
+                  ? `Cloudinary quota estimate: ${(storage.usedBytes / 1_000_000_000).toFixed(2)} / 6 GB`
+                  : 'Storage usage unavailable. Select an existing image or refresh.'}
+          </span>
+          <button type="button" disabled={loading || uploading} onClick={() => fetchMedia(searchTerm, page)} className="font-medium text-blue-600 dark:text-blue-400 disabled:opacity-50">
+            Refresh
+          </button>
         </div>
 
         {/* Media Grid */}
@@ -160,6 +189,7 @@ const MediaPickerModal = ({ isOpen, onClose, onSelect }) => {
             {meta?.totalPages > 1 && (
               <>
                 <button 
+                  type="button"
                   onClick={() => {
                     const prevPage = Math.max(1, page - 1);
                     setPage(prevPage);
@@ -174,6 +204,7 @@ const MediaPickerModal = ({ isOpen, onClose, onSelect }) => {
                   {page} / {meta.totalPages}
                 </span>
                 <button 
+                  type="button"
                   onClick={() => {
                     const nextPage = Math.min(meta.totalPages, page + 1);
                     setPage(nextPage);
@@ -190,12 +221,14 @@ const MediaPickerModal = ({ isOpen, onClose, onSelect }) => {
           
           <div className="flex gap-3">
             <button 
+              type="button"
               onClick={onClose} 
               className="px-5 py-2.5 text-sm font-semibold text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-xl transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button 
+              type="button"
               onClick={handleConfirmSelection}
               disabled={!selectedMedia}
               className="px-6 py-2.5 bg-blue-600 dark:bg-blue-600 text-white text-sm font-bold rounded-xl hover:bg-blue-700 dark:hover:bg-blue-500 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"

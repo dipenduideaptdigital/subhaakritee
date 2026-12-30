@@ -1,41 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { projectsApi } from '../../api/projects';
+
 import { resolveAssetUrl } from '../../utils/assetResolver';
 import MobileProjectCarousel from './MobileProjectCarousel'; 
 
-const ProjectCarousel = () => {
-  const [slides, setSlides] = useState([]);
-  const [mobileSlides, setMobileSlides] = useState([]);
-  const [currentIndex, setCurrentIndex] = useState(0); 
+const ProjectCarousel = ({ project }) => {
+  const [currentIndex, setCurrentIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
 
-  useEffect(() => {
-    const fetchImages = async () => {
-      try {
-        const res = await projectsApi.getPublicProjects({ limit: 6 }); 
-        if (res.data && res.data.length > 0) {
-          
-          const fetchedImages = res.data.map(p => 
-            resolveAssetUrl(p.featuredImage?.url || p.featuredImageId, '/default-project.png')
-          );
-
-          setMobileSlides(fetchedImages);
-          let validSlides = [...fetchedImages];
-          while (validSlides.length > 0 && validSlides.length < 3) {
-            validSlides = [...validSlides, ...fetchedImages];
-          }
-
-          setSlides(validSlides);
-          setCurrentIndex(1 % validSlides.length); 
-        }
-      } catch (error) {
-        console.error("Failed to load carousel images", error);
-      }
-    };
-    
-    fetchImages();
-  }, []);
+  // Gallery is part of this project's detail API response, in saved order.
+  const slides = (Array.isArray(project?.galleryImages) ? project.galleryImages : [])
+    .map((item) => item.media)
+    .filter((media) => media?.url && !media.deletedAt)
+    .map((media) => resolveAssetUrl(media.url));
 
   const totalSlides = slides.length;
 
@@ -55,7 +32,7 @@ const ProjectCarousel = () => {
     let interval;
     const sync = () => {
       clearInterval(interval);
-      if (desktop.matches && !isHovered && totalSlides > 0) interval = setInterval(handleNext, 5000);
+      if (desktop.matches && !isHovered && totalSlides > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) interval = setInterval(handleNext, 5000);
     };
     sync();
     desktop.addEventListener('change', sync);
@@ -66,7 +43,7 @@ const ProjectCarousel = () => {
 
   return (
     <>
-    <MobileProjectCarousel slides={mobileSlides} />
+    <MobileProjectCarousel slides={slides} />
     <div 
       className="hidden lg:block relative w-full overflow-hidden bg-white py-12 md:py-5 "
       onMouseEnter={() => setIsHovered(true)}
@@ -75,11 +52,11 @@ const ProjectCarousel = () => {
       {/* Carousel Container */}
       <div className="relative h-[250px] sm:h-[400px] md:h-[500px] lg:h-[600px] w-full flex items-center justify-center px-4">
         {slides.map((slide, index) => {
-          let positionClass = "opacity-1 pointer-events-none scale-75 z-0";
+          let positionClass = "opacity-0 pointer-events-none scale-75 z-0";
           let action = null;
 
           const isCenter = index === currentIndex;
-          const isLeft = index === (currentIndex - 1 + totalSlides) % totalSlides;
+          const isLeft = totalSlides > 2 && index === (currentIndex - 1 + totalSlides) % totalSlides;
           const isRight = index === (currentIndex + 1) % totalSlides;
 
           if (isCenter) {
@@ -102,17 +79,22 @@ const ProjectCarousel = () => {
               {!isCenter && (
                 <div className="absolute inset-0 bg-white/5 backdrop-blur-[0.5px] z-10 transition-opacity duration-300"></div>
               )}
-              <img
-                src={slide}
-                alt={`Project Showcase Slide ${index + 1}`}
-                className="w-full h-full object-cover select-none"
-                draggable={false}
-              />
+              {(isCenter || isLeft || isRight) && (
+                <img
+                  src={slide}
+                  alt={`Project Gallery Image ${index + 1}`}
+                  className="w-full h-full object-cover select-none"
+                  loading="lazy"
+                  decoding="async"
+                  draggable={false}
+                />
+              )}
             </div>
           );
         })}
 
         {/* Hover Navigation Arrows */}
+        {totalSlides > 1 && <>
         <button
           onClick={handlePrev}
           className={`absolute left-4 sm:left-8 w-12 h-12 rounded-full bg-white/80 hover:bg-white text-zinc-900 flex items-center justify-center shadow-lg transition-all duration-300 hover:scale-105 cursor-pointer z-30 ${
@@ -130,10 +112,11 @@ const ProjectCarousel = () => {
         >
           <ChevronRight className="w-6 h-6" />
         </button>
+        </>}
       </div>
 
       {/* Pagination Dot Indicators */}
-      <div className="flex justify-center items-center gap-3 mt-10">
+      {totalSlides > 1 && <div className="flex justify-center items-center gap-3 mt-10">
         {slides.map((_, index) => (
           <button
             key={index}
@@ -145,7 +128,7 @@ const ProjectCarousel = () => {
             }`}
           />
         ))}
-      </div>
+      </div>}
     </div>
     </>
   );

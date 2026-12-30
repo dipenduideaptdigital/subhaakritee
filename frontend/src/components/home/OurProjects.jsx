@@ -1,22 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import project1 from '../../assets/homepage/project1.png';
-import project2 from '../../assets/homepage/project2.png';
-import project3 from '../../assets/homepage/project3.png';
-import project4 from '../../assets/homepage/project4.png';
-import project5 from '../../assets/homepage/project5.png';
 import defaultInterior from '../../assets/homepage/interior.png';
 import apiClient from '../../api/client';
 import { projectsApi } from '../../api/projects';
 import { resolveAssetUrl } from '../../utils/assetResolver';
-
-const defaultProjectsData = [
-  { id: 1, slug: 'art-deco-revival', category: 'LANDSCAPE', title: 'Art Deco Revival', description: '<p>Improving homes with expert craftsmanship for years</p>', image: project1 },
-  { id: 2, slug: 'modern-minimalist', category: 'RESIDENTIAL', title: 'Modern Minimalist', description: '<p>Improving homes with expert craftsmanship for years</p>', image: project2 },
-  { id: 3, slug: 'urban-oasis', category: 'SINGLE HOME', title: 'Urban Oasis', description: '<p>Improving homes with expert craftsmanship for years</p>', image: project3 },
-  { id: 4, slug: 'corporate-elegance', category: 'OFFICE AREA', title: 'Corporate Elegance', description: '<p>Improving homes with expert craftsmanship for years</p>', image: project4 },
-  { id: 5, slug: 'retail-experience', category: 'COMMERCIAL', title: 'Retail Experience', description: '<p>Improving homes with expert craftsmanship for years</p>', image: project5 }
-];
+import { getHomepageProjectQuery } from '../../config/homepageProjects';
 
 const smoothScrollTo = (element, target, duration) => {
   const start = element.scrollLeft;
@@ -43,7 +31,7 @@ const smoothScrollTo = (element, target, duration) => {
 const OurProjects = ({ data: externalData }) => {
   const carouselRef = useRef(null);
   const [content, setContent] = useState(externalData || null);
-  const [projectsList, setProjectsList] = useState(defaultProjectsData);
+  const [projectsList, setProjectsList] = useState([]);
   const [interiorImg, setInteriorImg] = useState(defaultInterior);
 
   // Mouse Drag States
@@ -56,79 +44,71 @@ const OurProjects = ({ data: externalData }) => {
     let isMounted = true;
 
     const fetchAllData = async () => {
-      try {
-        let fetchedContent = externalData;
-        if (!fetchedContent) {
+      let fetchedContent = externalData || null;
+
+      if (!fetchedContent) {
+        try {
           const res = await apiClient.get('/cms/section/homepage_our_projects');
-          if (res.data?.success) {
-            fetchedContent = res.data.data.content;
-          }
+          if (res.data?.success) fetchedContent = res.data.data.content;
+        } catch (error) {
+          console.error('Failed to fetch projects section settings:', error);
         }
+      }
 
-        if (isMounted && fetchedContent) {
-          setContent(fetchedContent);
-          const serverUrl = import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace('/api/v1', '') : 'http://localhost:5000';
-          
-          if (fetchedContent.bottomImage) {
-            const botUrl = fetchedContent.bottomImage.startsWith('http') ? fetchedContent.bottomImage : `${serverUrl}${fetchedContent.bottomImage}`;
-            const img = new Image();
-            img.src = botUrl;
-            img.onload = () => { if (isMounted) setInteriorImg(botUrl); };
-            img.onerror = () => { if (isMounted) setInteriorImg(defaultInterior); };
-          } else if (isMounted) {
-            setInteriorImg(defaultInterior);
-          }
-        }
+      if (!isMounted) return;
+      setContent(fetchedContent);
+      setInteriorImg(resolveAssetUrl(fetchedContent?.bottomImage, defaultInterior));
 
-        const dynamicProjectsRes = await projectsApi.getPublicProjects({ limit: 6 });
-        const dynamicProjects = dynamicProjectsRes.data || [];
+      if (fetchedContent?.isVisible === false) {
+        setProjectsList([]);
+        return;
+      }
+
+      try {
+        const query = getHomepageProjectQuery(fetchedContent);
+        const res = await projectsApi.getPublicProjects(query);
+        const projects = Array.isArray(res.data) ? res.data : [];
 
         if (isMounted) {
-          if (dynamicProjects.length > 0) {
-            const mappedDynamic = dynamicProjects.map((p, idx) => ({
-              id: p.id,
-              slug: p.slug || p.id,
-              category: p.category || 'PROJECT',
-              title: p.title,
-              description: p.description || '',
-              image: resolveAssetUrl(p.featuredImage?.url || p.featuredImageId, defaultProjectsData[idx % defaultProjectsData.length].image)
-            }));
-            setProjectsList(mappedDynamic);
-          } else if (fetchedContent?.projects?.length > 0) {
-            const serverUrl = import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace('/api/v1', '') : 'http://localhost:5000';
-            const mappedCMS = fetchedContent.projects.map((p, idx) => ({
-              ...p,
-              image: p.image ? (p.image.startsWith('http') ? p.image : `${serverUrl}${p.image}`) : defaultProjectsData[idx % defaultProjectsData.length].image
-            }));
-            setProjectsList(mappedCMS);
-          } else {
-            setProjectsList(defaultProjectsData);
-          }
+          setProjectsList(projects
+            .filter(project => project?.slug && project.status === 'PUBLISHED' && !project.deletedAt)
+            .map(project => ({
+              id: project.id,
+              slug: project.slug,
+              category: project.category || 'PROJECT',
+              title: project.title,
+              description: project.description || '',
+              image: resolveAssetUrl(project.featuredImage?.url, ''),
+            })));
         }
       } catch (error) {
-        console.error('Failed to fetch projects data:', error);
-        if (isMounted) setProjectsList(defaultProjectsData);
+        console.error('Failed to fetch published projects:', error);
+        if (isMounted) setProjectsList([]);
       }
     };
 
     fetchAllData();
-
-    return () => {
-      isMounted = false;
-    };
+    return () => { isMounted = false; };
   }, [externalData]);
 
   const activeProjects = projectsList;
-  
-  const infiniteProjects = [
-    ...activeProjects, ...activeProjects, ...activeProjects,
-    ...activeProjects, ...activeProjects, ...activeProjects,
-    ...activeProjects, ...activeProjects, ...activeProjects
-  ];
+  const canLoop = activeProjects.length >= 3;
+
+  const infiniteProjects = canLoop
+    ? [
+        ...activeProjects, ...activeProjects, ...activeProjects,
+        ...activeProjects, ...activeProjects, ...activeProjects,
+        ...activeProjects, ...activeProjects, ...activeProjects
+      ]
+    : activeProjects;
 
   useEffect(() => {
     if (carouselRef.current && projectsList.length > 0) {
-      setTimeout(() => {
+      if (!canLoop) {
+        carouselRef.current.scrollLeft = 0;
+        return;
+      }
+      const timeout = setTimeout(() => {
         if (!carouselRef.current) return;
         const carousel = carouselRef.current;
         const innerContainer = carousel.firstElementChild;
@@ -141,18 +121,19 @@ const OurProjects = ({ data: externalData }) => {
           
           const sideSpace = (window.innerWidth - threeCardsWidth) / 2;
           
-          const startItemOffset = 9 * (cardWidth + gap);
+          const startItemOffset = projectsList.length * 3 * (cardWidth + gap);
           
           carousel.scrollLeft = startItemOffset - sideSpace;
         } else {
           carousel.scrollLeft = carousel.scrollWidth / 3;
         }
       }, 100);
+      return () => clearTimeout(timeout);
     }
-  }, [projectsList]);
+  }, [projectsList, canLoop]);
 
   useEffect(() => {
-    if (isDragging) return;
+    if (isDragging || !canLoop) return;
 
     const autoScrollInterval = setInterval(() => {
       if (carouselRef.current) {
@@ -170,10 +151,10 @@ const OurProjects = ({ data: externalData }) => {
     }, 3000);
 
     return () => clearInterval(autoScrollInterval);
-  }, [isDragging]);
+  }, [isDragging, canLoop]);
 
   const handleScroll = () => {
-    if (!carouselRef.current) return;
+    if (!carouselRef.current || !canLoop) return;
     const { scrollLeft, scrollWidth, clientWidth } = carouselRef.current;
 
     if (scrollLeft + clientWidth >= scrollWidth - 100) {
@@ -242,7 +223,7 @@ const OurProjects = ({ data: externalData }) => {
     });
   };
   
-  if (content?.isVisible === false) return null;
+  if (content?.isVisible === false || activeProjects.length === 0) return null;
 
   return (
     <section className="pt-16 md:pt-24 bg-white overflow-hidden">
@@ -284,9 +265,8 @@ const OurProjects = ({ data: externalData }) => {
           onMouseMove={handleMouseMove}
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
-          <div className="flex gap-6 md:gap-10 pb-12 items-start shrink-0 mt-4">
+          <div className={`flex gap-6 md:gap-10 pb-12 items-start shrink-0 mt-4 ${!canLoop ? 'mx-auto' : ''}`}>
             {infiniteProjects.map((project, index) => {
-              const originalIndex = index % 3;
               const isEven = index % 2 === 0;
               const marginTopClass = isEven ? 'mt-0' : 'mt-0 md:mt-24';
 
@@ -296,7 +276,7 @@ const OurProjects = ({ data: externalData }) => {
                   className={`w-[250px] md:w-[320px] lg:w-[360px] shrink-0 flex flex-col ${marginTopClass}`}
                 >
                   <Link 
-                    to={`/projects/${project.slug || project.id}`}
+                    to={`/projects/${project.slug}`}
                     onClick={(e) => {
                       if (hasDragged) e.preventDefault();
                     }}
@@ -304,17 +284,20 @@ const OurProjects = ({ data: externalData }) => {
                   >
                     {/* Image Card */}
                     <div className="relative w-full h-[380px] md:h-[500px] rounded-[2.5rem] overflow-hidden mb-6 shadow-sm bg-zinc-100 pointer-events-none">
-                      <img
-                      src={project.image}
-                      alt={project.title}
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                      onError={(e) => {
-                        const defaultImg = defaultProjectsData[originalIndex].image;
-                        if (e.currentTarget.src !== defaultImg) {
-                          e.currentTarget.src = defaultImg;
-                        }
-                      }}
-                    />
+                      <div className="absolute inset-0 flex items-center justify-center bg-zinc-800 text-sm text-zinc-300">
+                        No image available
+                      </div>
+                      {project.image && (
+                        <img
+                          key={project.image}
+                          src={project.image}
+                          alt={project.title}
+                          loading="lazy"
+                          decoding="async"
+                          className="relative w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                          onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
+                        />
+                      )}
                     {/* Category Pill */}
                     <div className="absolute top-6 left-1/2 -translate-x-1/2">
                       <span className="px-5 py-2 rounded-full border border-white/30 bg-white/10 backdrop-blur-md text-white text-[10px] tracking-widest uppercase shadow-sm whitespace-nowrap">

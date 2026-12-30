@@ -15,20 +15,29 @@ const ProjectDetail = () => {
   const { slug } = useParams(); 
   const [project, setProject] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadedSlug, setLoadedSlug] = useState(null);
   const [ctaData, setCtaData] = useState(null);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     
+    let cancelled = false;
+    setLoading(true);
+    setProject(null);
+
     const fetchProject = async () => {
       try {
         const res = await projectsApi.getPublicProjectBySlug(slug);
+        if (cancelled) return;
         setProject(res.data);
         document.title = `${res.data.title} | Subhaakritee`;
       } catch (err) {
-        console.error(err);
+        if (!cancelled) console.error(err);
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoadedSlug(slug);
+          setLoading(false);
+        }
       }
     };
     
@@ -45,9 +54,10 @@ const ProjectDetail = () => {
     
     fetchProject();
     fetchCta();
+    return () => { cancelled = true; };
   }, [slug]);
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+  if (loading || loadedSlug !== slug) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
 
   if (!project) {
     return (
@@ -71,7 +81,7 @@ const ProjectDetail = () => {
       <ProjectDetailHero project={project} />
       <ProjectSpecs project={project} />
       <ProjectDesignDetails project={project} />
-      <ProjectCarousel />
+      <ProjectCarousel key={project.id} project={project} />
       <ProjectShowcase currentProjectSlug={slug} />
       <div className="max-lg:[&_section]:py-10 max-lg:[&_h2]:mb-6 max-lg:[&_a]:max-w-full max-lg:[&_a>span:first-child]:min-w-0 max-lg:[&_a>span:first-child]:break-words">
         <CtaSectionTwo data={ctaData} />

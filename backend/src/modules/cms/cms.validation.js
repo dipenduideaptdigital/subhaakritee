@@ -106,6 +106,8 @@ export const ourProjectsSchema = z.object({
     badgeText: z.string().max(50).optional(),
     title: z.string().max(150).optional(),
     description: z.string().max(1000).optional(),
+    projectCount: z.number().int().min(1).max(12).optional(),
+    projectSort: z.enum(["latest", "oldest", "titleAsc", "titleDesc"]).optional(),
     projects: z.array(
       z.object({
         id: z.union([z.string(), z.number()]).optional(),

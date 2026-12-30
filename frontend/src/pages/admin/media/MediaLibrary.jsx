@@ -3,7 +3,7 @@ import { mediaApi } from '../../../api/media';
 import { resolveAssetUrl } from '../../../utils/assetResolver';
 import { 
   Upload, Search, Copy, X, Image as ImageIcon,
-  CheckCircle, Loader2, ArrowLeft, ArrowRight
+  CheckCircle, Loader2, ArrowLeft, ArrowRight, ChevronDown
 } from 'lucide-react';
 import { Can } from '../../../components/shared/Can';
 
@@ -26,6 +26,7 @@ const MediaLibrary = () => {
     } catch (error) {
       console.error("Failed to fetch media:", error);
       setMediaList([]);
+      setMeta(null);
     } finally {
       setLoading(false);
     }
@@ -39,9 +40,14 @@ const MediaLibrary = () => {
     return () => clearTimeout(timer);
   }, [searchTerm, fetchMedia]);
 
+  const storage = meta?.storage;
+  const uploadBlocked = storage?.status !== 'available';
+  const uploadDisabled = uploading || loading || uploadBlocked;
+
   const handleUpload = async (e) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (files.length === 0 || uploadDisabled) return;
 
     const formData = new FormData();
     if (files.length === 1) {
@@ -55,25 +61,30 @@ const MediaLibrary = () => {
       if (files.length === 1) {
         await mediaApi.uploadImage(formData);
       } else {
-        await mediaApi.uploadMultipleImages(formData);
+        const res = await mediaApi.uploadMultipleImages(formData);
+        const uploaded = Array.isArray(res.data) ? res.data.length : 0;
+        if (uploaded < files.length) {
+          alert(`${uploaded} of ${files.length} images accepted. Some files were not uploaded. Check available storage or image limits.`);
+        }
       }
       setPage(1);
-      fetchMedia(searchTerm, 1);
+      await fetchMedia(searchTerm, 1);
     } catch (err) {
       alert(err.response?.data?.message || 'Upload failed');
+      await fetchMedia(searchTerm, page);
     } finally {
       setUploading(false);
     }
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to permanently delete this media?")) return;
+    if (!window.confirm("Permanently delete this image from Cloudinary and the Media Library? Pages and projects using this image may stop displaying it. Continue?")) return;
     try {
       await mediaApi.deleteMedia(id);
-      fetchMedia(searchTerm, page);
       if (selectedMedia?.id === id) setSelectedMedia(null);
+      await fetchMedia(searchTerm, page);
     } catch (err) {
-      alert("Failed to delete media.");
+      alert(err.response?.data?.message || "Failed to delete media.");
     }
   };
 
@@ -92,6 +103,11 @@ const MediaLibrary = () => {
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
   };
+
+  const formatStorage = (bytes) => Number.isFinite(bytes)
+    ? `${(bytes / 1_000_000_000).toFixed(2)} GB` : '—';
+  const storagePercent = storage && Number.isFinite(storage.usedBytes)
+    ? Math.min(100, Math.max(0, storage.usedBytes / storage.limitBytes * 100)) : 0;
 
   const getAspectRatio = (w, h) => {
     if (!w || !h) return '';
@@ -135,14 +151,126 @@ const MediaLibrary = () => {
           </div>
           
           <Can permission="media.upload">
-            <label className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 dark:hover:bg-blue-500 transition-colors shadow-sm cursor-pointer disabled:opacity-50">
+            <label className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-medium transition-colors ${uploadDisabled ? 'bg-zinc-200 dark:bg-zinc-800 text-zinc-500 cursor-not-allowed' : 'bg-blue-600 text-white hover:bg-blue-700 dark:hover:bg-blue-500 cursor-pointer'}`}>
               {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-              {uploading ? 'Uploading...' : 'Add New'}
-              <input type="file" multiple accept="image/*" className="hidden" onChange={handleUpload} disabled={uploading} />
+              {uploading ? 'Uploading...' : storage?.status === 'full' ? 'Storage full' : 'Add New'}
+              <input type="file" multiple accept="image/*" className="hidden" onChange={handleUpload} disabled={uploadDisabled} />
             </label>
           </Can>
         </div>
       </div>
+
+      {/* Cloudinary Storage Accordion */}
+      <details className="group mb-4 shrink-0 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden">
+
+        {/* Accordion Header */}
+        <summary className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
+
+          <div className="flex items-center gap-3">
+            <ChevronDown className="w-4 h-4 text-zinc-400 -rotate-90 group-open:rotate-0 transition-transform duration-200" />
+
+            <span className="text-sm font-semibold">
+              Cloudinary storage
+            </span>
+
+            {storage?.status === 'full' && (
+              <span className="text-xs font-medium text-red-600 dark:text-red-400">
+                Limit reached
+              </span>
+            )}
+          </div>
+
+          <span className="text-xs font-medium tabular-nums text-zinc-500 dark:text-zinc-400">
+            {loading && !storage
+              ? 'Checking usage...'
+              : !storage || storage.status === 'unavailable'
+                ? 'Usage unavailable'
+                : `${formatStorage(storage.usedBytes)} / ${formatStorage(storage.limitBytes)}`}
+          </span>
+
+        </summary>
+
+        {/* Accordion Content */}
+        <div className="border-t border-zinc-100 dark:border-zinc-800 px-4 py-3">
+
+          <div className="flex items-center justify-between gap-3">
+
+            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+              Storage usage
+            </span>
+
+            <button
+              type="button"
+              onClick={() => fetchMedia(searchTerm, page)}
+              disabled={loading || uploading}
+              className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-500 disabled:opacity-50 transition-colors"
+            >
+              {loading ? 'Refreshing...' : 'Refresh'}
+            </button>
+
+          </div>
+
+          {loading && !storage ? (
+            <p className="mt-2 text-xs text-zinc-500">
+              Checking storage usage…
+            </p>
+          ) : !storage || storage.status === 'unavailable' ? (
+            <p role="status" className="mt-2 text-xs text-amber-600 dark:text-amber-400">
+              Storage usage unavailable. New uploads are temporarily disabled.
+            </p>
+          ) : (
+            <>
+              <div className="mt-3 flex justify-between gap-2 text-sm tabular-nums">
+
+                <span className="font-semibold">
+                  {formatStorage(storage.usedBytes)} / {formatStorage(storage.limitBytes)}
+                </span>
+
+                <span className="text-zinc-500 dark:text-zinc-400">
+                  {formatStorage(storage.remainingBytes)} available
+                </span>
+
+              </div>
+
+              <div
+                role="progressbar"
+                aria-label="Estimated storage usage"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(storagePercent)}
+                className="mt-2 h-2 overflow-hidden rounded-sm bg-zinc-100 dark:bg-zinc-800"
+              >
+                <div
+                  className={`h-full transition-all duration-300 ${
+                    storagePercent >= 100
+                      ? 'bg-red-500'
+                      : storagePercent >= 80
+                        ? 'bg-amber-500'
+                        : 'bg-blue-600'
+                  }`}
+                  style={{ width: `${storagePercent}%` }}
+                />
+              </div>
+
+              <p className="mt-2 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+                Cloudinary reported {formatStorage(storage.reportedBytes)}
+                {storage.reportedAt
+                  ? ` (as of ${storage.reportedAt.slice(0, 10)})`
+                  : ''}.
+                {' '}The quota estimate also includes recent CMS uploads;
+                reports may be delayed.
+              </p>
+
+              {storage.status === 'full' && (
+                <p role="status" className="mt-2 text-xs text-red-600 dark:text-red-400">
+                  Maximum 6 GB storage reached. Delete unused images
+                  and wait for the usage report to update.
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      </details>
 
       {/* Main Content Area */}
       <div className="flex-1 flex gap-4 overflow-hidden">

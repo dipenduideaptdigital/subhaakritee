@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { projectsApi } from '../../../api/projects';
 import ImageField from '../../../components/admin/ImageField';
+import ProjectGalleryField from '../../../components/admin/ProjectGalleryField';
 import TipTapEditor from '../../../components/admin/TipTapEditor'; 
 import { Save, ArrowLeft, Plus, Trash2, Edit2, ChevronDown, ChevronUp } from 'lucide-react';
 import Can from '../../../components/shared/Can';
@@ -75,6 +76,7 @@ const ProjectEditor = () => {
   const [formData, setFormData] = useState({
     title: '', category: 'Residential', year: '', location: '', client: '', area: '', 
     description: '', details: '', status: 'PUBLISHED', featuredImageId: '',
+    coverImageId: '', innerImageId: '', galleryImages: [],
     showBulletPoints: true,
     showSpaces: true,
     bulletPoints: [''], 
@@ -91,6 +93,12 @@ const ProjectEditor = () => {
         if (!data.spaces || data.spaces.length === 0) data.spaces = [{ size: '', label: '' }];
         
         data.featuredImageId = data.featuredImage?.url || data.featuredImageId || '';
+        data.coverImageId = data.coverImage?.url || '';
+        data.innerImageId = data.innerImage?.url || '';
+        data.galleryImages = (data.galleryImages || [])
+          .map((item) => item.media)
+          .filter((media) => media && media.id && media.url && !media.deletedAt)
+          .map(({ id, url }) => ({ id, url }));
         
         setFormData({
           ...data,
@@ -136,6 +144,12 @@ const ProjectEditor = () => {
       delete payload.createdAt;
       delete payload.updatedAt;
       delete payload.featuredImage;
+      delete payload.coverImage;
+      delete payload.innerImage;
+      payload.coverImageId = payload.coverImageId?.trim() || null;
+      payload.innerImageId = payload.innerImageId?.trim() || null;
+      payload.galleryImageIds = payload.galleryImages.map((image) => image.id);
+      delete payload.galleryImages;
       delete payload.deletedAt;
 
       if (isEditMode) await projectsApi.updateProject(id, payload);
@@ -302,8 +316,28 @@ const ProjectEditor = () => {
         {/* Sidebar Image */}
         <div className="space-y-6">
           <div className="bg-white dark:bg-zinc-900 p-6 rounded-2xl shadow-sm border border-zinc-100 dark:border-zinc-800 transition-colors">
-            <h2 className="font-bold text-lg border-b border-zinc-100 dark:border-zinc-800 pb-3 mb-5">Featured Image</h2>
-            <ImageField value={formData.featuredImageId} onChange={(val) => setFormData({...formData, featuredImageId: val})} />
+            <h2 className="font-bold text-lg border-b border-zinc-100 dark:border-zinc-800 pb-3 mb-3">Featured Image</h2>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-4">Used in project cards and listings.</p>
+            <ImageField value={formData.featuredImageId} onChange={(val) => setFormData(prev => ({ ...prev, featuredImageId: val }))} />
+          </div>
+
+          <div className="bg-white dark:bg-zinc-900 p-6 rounded-2xl shadow-sm border border-zinc-100 dark:border-zinc-800 transition-colors">
+            <h2 className="font-bold text-lg border-b border-zinc-100 dark:border-zinc-800 pb-3 mb-3">Banner / Cover Image</h2>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-4">Top banner of this project. Falls back to the featured image if empty.</p>
+            <ImageField value={formData.coverImageId} onChange={(val) => setFormData(prev => ({ ...prev, coverImageId: val }))} />
+          </div>
+
+          <div className="bg-white dark:bg-zinc-900 p-6 rounded-2xl shadow-sm border border-zinc-100 dark:border-zinc-800 transition-colors">
+            <h2 className="font-bold text-lg border-b border-zinc-100 dark:border-zinc-800 pb-3 mb-3">Inner Image</h2>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-4">Large image below the project details (type, client, location and area).</p>
+            <ImageField value={formData.innerImageId} onChange={(val) => setFormData(prev => ({ ...prev, innerImageId: val }))} />
+            <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">Uses the featured image if empty.</p>
+          </div>
+
+          <div className="bg-white dark:bg-zinc-900 p-6 rounded-2xl shadow-sm border border-zinc-100 dark:border-zinc-800 transition-colors">
+            <h2 className="font-bold text-lg border-b border-zinc-100 dark:border-zinc-800 pb-3 mb-3">Project Gallery</h2>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-4">Images for this project's carousel only. Arrange them in display order.</p>
+            <ProjectGalleryField value={formData.galleryImages} onChange={(images) => setFormData(prev => ({ ...prev, galleryImages: images }))} />
           </div>
         </div>
       </div>

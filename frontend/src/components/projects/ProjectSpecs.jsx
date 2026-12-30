@@ -11,7 +11,7 @@ const ProjectSpecs = ({ project }) => {
   const clientName = project.client || 'Not Specified';
   const locationName = project.location || 'Not Specified';
   const areaSize = project.area || 'Not Specified';
-  const imageUrl = resolveAssetUrl(project.featuredImage?.url || project.featuredImageId, '/default-project.png');
+  const imageUrl = resolveAssetUrl(project.innerImage?.url || project.featuredImage?.url, '/default-project.png');
 
   return (
     <div className="container mx-auto px-4 sm:px-6 md:px-12 lg:px-35 max-w-[1400px] pt-6 pb-8 lg:py-20 font-sans bg-white">
@@ -76,7 +76,7 @@ const ProjectSpecs = ({ project }) => {
       <hr className="hidden lg:block border-zinc-200 mb-1 " />
 
       {/* Showcase Image */}
-      <div className="hidden lg:block w-full rounded-[2rem] overflow-hidden  mt-10 mb-2 h-[280px] md:h-[480px] lg:h-[570px]">
+      <div className={`${project.innerImage?.url ? "block" : "hidden lg:block"} w-full rounded-[2rem] overflow-hidden mt-6 lg:mt-10 mb-2 h-[280px] md:h-[480px] lg:h-[570px]`}>
         <img 
           src={imageUrl} 
           alt={project.title} 
