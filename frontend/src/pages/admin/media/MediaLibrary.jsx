@@ -162,7 +162,7 @@ const MediaLibrary = () => {
 
       <details className="group mb-4 shrink-0 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden">
 
-        {/* Accordion Header */}
+        {/* Accordion */}
         <summary className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
 
           <div className="flex items-center gap-3">
