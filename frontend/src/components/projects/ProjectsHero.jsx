@@ -8,11 +8,10 @@ const ProjectsHero = ({ title = 'Our Projects', backgroundImage, heroImg }) => {
     <div 
       className="relative w-full mx-auto flex items-end justify-start lg:items-center lg:justify-center bg-zinc-950 overflow-hidden h-[240px] sm:h-[300px] lg:h-[420px]"
       style={{
-        maxWidth: '1728px',
-        top: '-6px',
-        opacity: 1,
-        transform: 'rotate(0deg)'
-      }}
+      top: '-6px',
+      opacity: 1,
+      transform: 'rotate(0deg)'
+    }}
     >
       <div 
         className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat opacity-80 scale-105 transition-transform duration-[10000ms]"
