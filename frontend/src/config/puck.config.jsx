@@ -28,6 +28,10 @@ import AboutAwardsBlock from '../components/blocks/AboutAwardsBlock';
 import AboutGalleryBlock from '../components/blocks/AboutGalleryBlock';
 import ProjectsHero from '../components/projects/ProjectsHero';
 import BlogHero from '../components/blog/BlogHero';
+import { CareersHero, CareersValues, CareersPositions, CareersApplication } from '../components/blocks/CareersBlocks';
+
+const careerCopyFields = { title: { type: 'text' }, description: { type: 'textarea' } };
+const careerLinkFields = { buttonText: { type: 'text' }, buttonLink: { type: 'text' } };
 
 const CollapsibleTiptap = ({ label, value, onChange }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -101,6 +105,56 @@ const VisibilityToggle = ({ value, onChange }) => {
 
 export const puckConfig = {
   components: {
+    careersHero: {
+      label: 'Careers Hero',
+      fields: {
+        title: { type: 'text' },
+        backgroundImage: { type: 'custom', render: ({ value, onChange }) => <ImageField value={value} onChange={onChange} /> },
+      },
+      defaultProps: { title: 'Careers', backgroundImage: '' },
+      render: (props) => <CareersHero {...props} />,
+    },
+    careersValues: {
+      label: 'Careers Team Values',
+      fields: {
+        ...careerCopyFields, ...careerLinkFields,
+        values: {
+          type: 'array', arrayFields: careerCopyFields, defaultItemProps: { title: '', description: '' },
+          getItemSummary: (value) => value.title || 'Team value',
+        },
+      },
+      defaultProps: { title: 'How we work together', description: '', values: [], buttonText: '', buttonLink: '' },
+      render: (props) => <CareersValues {...props} />,
+    },
+    careersPositions: {
+      label: 'Careers Open Positions',
+      fields: {
+        ...careerCopyFields, anchor: { type: 'text' }, company: { type: 'text' }, location: { type: 'text' },
+        email: { type: 'text', label: 'Applications email' }, emptyMessage: { type: 'text' },
+        positions: {
+          type: 'array',
+          arrayFields: {
+            ...careerCopyFields, location: { type: 'text' },
+            responsibilities: { type: 'textarea', label: 'Responsibilities (one per line)' },
+            qualifications: { type: 'textarea', label: 'Qualifications & requirements (one per line)' },
+            applicationNote: { type: 'textarea', label: 'Application instructions', placeholder: 'Attach your CV before sending the email.' },
+          },
+          defaultItemProps: { title: '', description: '', location: '', responsibilities: '', qualifications: '', applicationNote: 'Attach your CV before sending the email.' },
+          getItemSummary: (position) => position.title || 'Position',
+        },
+      },
+      defaultProps: { title: 'Open positions', description: '', anchor: 'open-positions', company: 'Subhaakritee', location: 'Kolkata', email: '', emptyMessage: 'No open positions at the moment.', positions: [] },
+      render: (props) => <CareersPositions {...props} />,
+    },
+    careersApplication: {
+      label: 'Careers Application',
+      fields: {
+        ...careerCopyFields, anchor: { type: 'text' }, email: { type: 'text', label: 'Applications email' },
+        subject: { type: 'text', label: 'Email subject' }, buttonText: { type: 'text' },
+      },
+      defaultProps: { title: 'Introduce yourself', description: '', anchor: 'apply', email: '', subject: 'Career enquiry', buttonText: '' },
+      render: (props) => <CareersApplication {...props} />,
+    },
     heroSectionTwo: {
       fields: {
         title: { type: "textarea" },

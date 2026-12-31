@@ -22,13 +22,7 @@ const Dashboard = () => {
   
   const [loading, setLoading] = useState(true);
   const [dashboardData, setDashboardData] = useState({
-    metrics: {
-      unreadInquiries: 0,
-      newInquiriesToday: 0,
-      publishedProjects: 0,
-      publishedPages: 0,
-      publishedBlogs: 0,
-    },
+    metrics: null,
     recentLeads: [],
     activities: []
   });
@@ -44,7 +38,7 @@ const Dashboard = () => {
         ]);
 
         setDashboardData({
-          metrics: metricsRes.status === 'fulfilled' ? metricsRes.value.data : {},
+          metrics: metricsRes.status === 'fulfilled' ? metricsRes.value?.data : null,
           recentLeads: leadsRes.status === 'fulfilled' ? leadsRes.value.data : [],
           activities: activityRes.status === 'fulfilled' ? activityRes.value.data : []
         });
@@ -76,7 +70,13 @@ const Dashboard = () => {
     <div className="space-y-6 animate-in fade-in duration-700 font-sans pb-10">
       <WelcomeHeader user={user} currentDate={currentDate} />
       
-      <StatCards statsData={dashboardData.metrics} />
+      {dashboardData.metrics?.stats ? (
+        <StatCards statsData={dashboardData.metrics} />
+      ) : (
+        <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">
+          Dashboard metrics are temporarily unavailable.
+        </p>
+      )}
       
       <Can permission="contact.view">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

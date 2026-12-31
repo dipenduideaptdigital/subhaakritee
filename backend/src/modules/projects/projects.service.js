@@ -56,16 +56,26 @@ const prepareProjectImages = async (input) => {
   return { data, galleryImageIds: ids };
 };
 
+const slugConflictMessage = "This slug is already in use by another project";
+
+const rethrowProjectSlugConflict = (error) => {
+  if (error.code === "P2002" && String(error.meta?.target).toLowerCase().includes("slug")) {
+    throw new AppError(slugConflictMessage, 409);
+  }
+  throw error;
+};
+
 export const createProject = async (data) => {
   let slug = data.slug ? generateSlug(data.slug) : generateSlug(data.title);
   
   const existing = await repository.findBySlug(slug);
   if (existing) {
+    if (data.slug) throw new AppError(slugConflictMessage, 409);
     slug = `${slug}-${Date.now().toString().slice(-4)}`;
   }
   
   const images = await prepareProjectImages(data);
-  return repository.create({ ...images.data, slug }, images.galleryImageIds);
+  return repository.create({ ...images.data, slug }, images.galleryImageIds).catch(rethrowProjectSlugConflict);
 };
 
 export const getProjects = async (query) => {
@@ -112,12 +122,12 @@ export const updateProject = async (id, data) => {
     data.slug = generateSlug(data.slug);
     const existing = await repository.findBySlug(data.slug);
     if (existing && existing.id !== id) {
-      throw new AppError("This slug is already in use by another project", 400);
+      throw new AppError(slugConflictMessage, 409);
     }
   }
 
   const images = await prepareProjectImages(data);
-  return repository.update(id, images.data, images.galleryImageIds);
+  return repository.update(id, images.data, images.galleryImageIds).catch(rethrowProjectSlugConflict);
 };
 
 export const deleteProject = async (id) => {

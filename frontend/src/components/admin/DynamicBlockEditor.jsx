@@ -253,6 +253,36 @@ const DynamicBlockEditor = ({ block, index, updateBlockData }) => {
   );
 
   switch (type) {
+    case 'careersHero':
+      return renderGenericFields([
+        { name: 'title', type: 'text' },
+        { name: 'backgroundImage', type: 'image' },
+      ]);
+    case 'careersValues':
+      return renderGenericFields([
+        { name: 'title', type: 'text' }, { name: 'description', type: 'textarea' },
+        { name: 'buttonText', type: 'text' }, { name: 'buttonLink', type: 'text' },
+        { name: 'values', type: 'array', addLabel: 'Add team value', itemFields: [
+          { name: 'title', type: 'text' }, { name: 'description', type: 'textarea' },
+        ] },
+      ]);
+    case 'careersPositions':
+      return renderGenericFields([
+        { name: 'title', type: 'text' }, { name: 'description', type: 'textarea' }, { name: 'anchor', type: 'text' },
+        { name: 'company', type: 'text' }, { name: 'location', type: 'text' }, { name: 'email', type: 'text' },
+        { name: 'emptyMessage', type: 'text' },
+        { name: 'positions', type: 'array', addLabel: 'Add position', itemFields: [
+          { name: 'title', type: 'text' }, { name: 'description', type: 'textarea' }, { name: 'location', type: 'text' },
+          { name: 'responsibilities', type: 'textarea', placeholder: 'One responsibility per line' },
+          { name: 'qualifications', type: 'textarea', placeholder: 'One qualification or requirement per line' },
+          { name: 'applicationNote', type: 'textarea', placeholder: 'Attach your CV before sending the email.' },
+        ] },
+      ]);
+    case 'careersApplication':
+      return renderGenericFields([
+        { name: 'title', type: 'text' }, { name: 'description', type: 'textarea' }, { name: 'anchor', type: 'text' },
+        { name: 'email', type: 'text' }, { name: 'subject', type: 'text' }, { name: 'buttonText', type: 'text' },
+      ]);
     case 'heroSectionTwo':
       return renderGenericFields([
         { name: 'title', type: 'textarea', defaultValue: 'Find Your [Inspired]\n[Interior] Design', placeholder: 'Title...' },

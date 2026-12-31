@@ -3,7 +3,7 @@ import { FaInstagram, FaTwitter, FaFacebookF, FaLinkedinIn } from 'react-icons/f
 import { Link } from 'react-router-dom';
 import logo from '../../assets/logos/logo2.svg';
 import apiClient from '../../api/client';
-import { footerLegalLinkFields, getFooterLegalLinks, isSafeLegalLinkUrl } from '../../config/footerLegalLinks';
+import { footerLegalLinkFields, getFooterLegalLinks, isSafeLegalLinkUrl, placeFooterDisclaimer } from '../../config/footerLegalLinks';
 import { defaultFooterData, isSafeFooterLink } from '../../config/footerDefaults';
 
 const defaultCompanyLinks = [
@@ -61,9 +61,12 @@ const Footer = ({ data, preview = false }) => {
   const linksTitle1 = footerData?.linksTitle1 || "Support";
   const linksTitle2 = footerData?.linksTitle2 || "Company";
 
-  const links1 = footerData?.links1 || defaultSupportLinks;
-  const links2 = footerData?.links2 || defaultCompanyLinks;
-  const legalLinks = getFooterLegalLinks(footerData)
+  const { links1, links2, legalLinks: footerLegalLinks } = placeFooterDisclaimer({
+    links1: footerData?.links1 || defaultSupportLinks,
+    links2: footerData?.links2 || defaultCompanyLinks,
+    legalLinks: getFooterLegalLinks(footerData),
+  });
+  const legalLinks = footerLegalLinks
     .map(({ label, url }, index) => ({
       key: index,
       label: label.trim(),

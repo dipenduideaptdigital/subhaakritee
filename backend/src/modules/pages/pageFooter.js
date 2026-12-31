@@ -1,8 +1,8 @@
 
 const coreSiteSlugs = new Set([
   'about', 'about-us', 'projects', 'project', 'our-projects',
-  'contact', 'contact-us', 'blog', 'blogs', 'home', 'homepage',
-  'privacy', 'privacy-policy', 'terms', 'terms-and-conditions',
+  'contact', 'contact-us', 'blog', 'blogs', 'home', 'homepage', 'careers',
+  'privacy', 'privacy-policy', 'terms', 'terms-and-conditions', 'disclaimer',
 ]);
 
 export const isLandingPage = page => {

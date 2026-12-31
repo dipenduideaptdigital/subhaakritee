@@ -37,6 +37,7 @@ import AboutAwardsBlock from '../blocks/AboutAwardsBlock';
 import AboutGalleryBlock from '../blocks/AboutGalleryBlock';
 import ProjectsHero from '../projects/ProjectsHero';
 import BlogHero from '../blog/BlogHero';
+import { CareersHero, CareersValues, CareersPositions, CareersApplication } from '../blocks/CareersBlocks';
 
 const BlockMapper = memo(function BlockMapper({ block, index, onOpenQuote }) {
   const { type, data } = block;
@@ -82,6 +83,10 @@ const BlockMapper = memo(function BlockMapper({ block, index, onOpenQuote }) {
     case 'ctaSectionTwo': return <CtaSectionTwo key={index} data={data} onOpenQuote={onOpenQuote} />;
     case 'projectsBanner': return <ProjectsHero key={index} {...data} />;
     case 'blogBanner': return <BlogHero key={index} {...data} />;
+    case 'careersHero': return <CareersHero key={index} {...data} />;
+    case 'careersValues': return <CareersValues key={index} {...data} />;
+    case 'careersPositions': return <CareersPositions key={index} {...data} />;
+    case 'careersApplication': return <CareersApplication key={index} {...data} />;
     case 'richText':
       return (
         <div key={index} className="py-12 md:py-24 overflow-hidden w-full">
