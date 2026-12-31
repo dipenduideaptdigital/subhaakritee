@@ -68,25 +68,37 @@ const SectionVisibilityToggle = ({ checked, onChange, label }) => (
   </label>
 );
 
+const emptyProject = {
+  title: '', category: 'Residential', year: '', location: '', client: '', area: '',
+  description: '', details: '', status: 'PUBLISHED', featuredImageId: '',
+  coverImageId: '', innerImageId: '', galleryImages: [],
+  showBulletPoints: true,
+  showSpaces: true,
+  bulletPoints: [''],
+  spaces: [{ size: '', label: '' }],
+};
+
 const ProjectEditor = () => {
   const { id } = useParams();
   const isEditMode = !!id;
   const navigate = useNavigate();
-  
-  const [formData, setFormData] = useState({
-    title: '', category: 'Residential', year: '', location: '', client: '', area: '', 
-    description: '', details: '', status: 'PUBLISHED', featuredImageId: '',
-    coverImageId: '', innerImageId: '', galleryImages: [],
-    showBulletPoints: true,
-    showSpaces: true,
-    bulletPoints: [''], 
-    spaces: [{ size: '', label: '' }] 
-  });
+  const [formData, setFormData] = useState(emptyProject);
+  const [slugInput, setSlugInput] = useState(null);
+  const [slugError, setSlugError] = useState('');
+  const [loadError, setLoadError] = useState(null);
   const [saving, setSaving] = useState(false);
+  const displayedSlug = slugInput ?? formData.slug ?? '';
+  const customSlug = displayedSlug.trim().toLowerCase();
+  const slugChanged = displayedSlug !== (formData.slug ?? '');
 
   useEffect(() => {
-    if (isEditMode) {
+    let active = true;
+    setSlugInput(null);
+    setSlugError('');
+    setLoadError(null);
+    if (id) {
       projectsApi.getProjectById(id).then(res => {
+        if (!active) return;
         const data = res.data;
         
         if (!data.bulletPoints || data.bulletPoints.length === 0) data.bulletPoints = [''];
@@ -105,8 +117,13 @@ const ProjectEditor = () => {
           showBulletPoints: data.showBulletPoints !== false,
           showSpaces: data.showSpaces !== false,
         });
-      }).catch(console.error);
+      }).catch((error) => {
+        if (active) setLoadError({ id, message: error.response?.data?.message || 'Could not load this project.' });
+      });
+    } else {
+      setFormData(emptyProject);
     }
+    return () => { active = false; };
   }, [id]);
 
   const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -121,7 +138,7 @@ const ProjectEditor = () => {
 
   const handleSpaceChange = (index, field, value) => {
     const newSpaces = [...formData.spaces];
-    newSpaces[index][field] = value;
+    newSpaces[index] = { ...newSpaces[index], [field]: value };
     setFormData({ ...formData, spaces: newSpaces });
   };
   const addSpace = () => setFormData({ ...formData, spaces: [...formData.spaces, { size: '', label: '' }] });
@@ -129,9 +146,16 @@ const ProjectEditor = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (slugChanged && (isEditMode || customSlug) && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(customSlug)) {
+      setSlugError('Enter a slug using letters and numbers separated by single hyphens.');
+      return;
+    }
+    setSlugError('');
     setSaving(true);
     try {
       const payload = { ...formData };
+      if (slugChanged && customSlug) payload.slug = customSlug;
+      else delete payload.slug;
       
       payload.bulletPoints = payload.bulletPoints.filter(b => b.trim() !== '');
       payload.spaces = payload.spaces.filter(s => s.size.trim() !== '' && s.label.trim() !== '');
@@ -157,11 +181,22 @@ const ProjectEditor = () => {
       
       navigate('/admin/projects');
     } catch (err) {
-      alert(err.response?.data?.message || 'Error saving project');
+      const message = err.response?.data?.message || 'Error saving project';
+      if (err.response?.status === 409 && slugChanged && customSlug) setSlugError(message);
+      else alert(message);
     } finally {
       setSaving(false);
     }
   };
+
+  if (isEditMode && formData.id !== id) {
+    return loadError?.id === id ? (
+      <div className="space-y-3 p-6">
+        <p role="alert">{loadError.message}</p>
+        <Link to="/admin/projects" className="text-blue-600 dark:text-blue-400">Back to Projects</Link>
+      </div>
+    ) : <p role="status" className="p-6">Loading project...</p>;
+  }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 pb-20 text-zinc-900 dark:text-zinc-100 font-sans transition-colors duration-300">
@@ -212,6 +247,30 @@ const ProjectEditor = () => {
             <div>
               <label className="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Title *</label>
               <input required name="title" value={formData.title} onChange={handleChange} className="w-full mt-1.5 p-2.5 border border-zinc-200 dark:border-zinc-700 rounded-xl bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 dark:focus:border-indigo-500 transition-colors" />
+            </div>
+
+            <div>
+              <label htmlFor="project-slug" className="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">URL slug{isEditMode ? '' : ' (optional)'}</label>
+              <input
+                id="project-slug"
+                name="slug"
+                value={displayedSlug}
+                onChange={(e) => { setSlugInput(e.target.value); setSlugError(''); }}
+                required={isEditMode}
+                maxLength={150}
+                autoCapitalize="off"
+                spellCheck={false}
+                placeholder="hotel-hyatt-regency"
+                aria-invalid={Boolean(slugError)}
+                aria-describedby={slugError ? 'project-slug-help project-slug-error' : 'project-slug-help'}
+                className="w-full mt-1.5 p-2.5 border border-zinc-200 dark:border-zinc-700 rounded-xl bg-white dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-colors"
+              />
+              <div id="project-slug-help" className="mt-2 space-y-1 text-sm text-zinc-500 dark:text-zinc-400">
+                {displayedSlug && <p className="break-all"><code>/projects/{slugChanged ? customSlug : displayedSlug}</code></p>}
+                {!isEditMode && !displayedSlug && <p>Leave blank to generate the slug from the title.</p>}
+                {isEditMode && slugChanged && <p>Changing the slug changes the public URL. The old URL will stop working.</p>}
+              </div>
+              {slugError && <p id="project-slug-error" role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{slugError}</p>}
             </div>
             
             <div className="grid grid-cols-2 gap-4">

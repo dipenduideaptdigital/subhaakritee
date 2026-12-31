@@ -3,8 +3,8 @@ const coreSiteSlugs = new Set([
   'projects', 'project', 'our-projects',
   'contact', 'contact-us',
   'blog', 'blogs',
-  'home', 'homepage',
-  'privacy', 'privacy-policy', 'terms', 'terms-and-conditions',
+  'home', 'homepage', 'careers',
+  'privacy', 'privacy-policy', 'terms', 'terms-and-conditions', 'disclaimer',
 ]);
 
 export function getPageDisplayPath(page) {

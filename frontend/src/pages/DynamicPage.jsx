@@ -97,6 +97,12 @@ const DynamicPage = () => {
   }, [currentPath, location.key, navigate, setPageFooter]); 
 
   useEffect(() => {
+    if (!loading && !error && page && location.hash) {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    }
+  }, [loading, error, page, location.hash]);
+
+  useEffect(() => {
     if (error === 'not-found') {
       apiClient.get('/cms/section/global_general_settings')
         .then(res => {

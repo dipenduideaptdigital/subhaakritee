@@ -57,6 +57,14 @@ const aboutGalleryBlockSchema = z.object({ type: z.literal("aboutGallery"), data
 const projectsBannerBlockSchema = z.object({ type: z.literal("projectsBanner"), data: z.record(z.any()).default({}) });
 const blogBannerBlockSchema = z.object({ type: z.literal("blogBanner"), data: z.record(z.any()).default({}) });
 
+const careersHeadingSchema = z.object({
+  title: z.string().optional(),
+  description: z.string().optional(),
+  isVisible: z.boolean().optional(),
+});
+const careersButtonFields = { buttonText: z.string().optional(), buttonLink: z.string().optional() };
+const careersEmailField = z.union([z.literal(""), z.string().email()]).optional();
+
 const contactFormBlockSchema = z.object({
   type: z.literal("contactForm"),
   data: z.object({
@@ -109,6 +117,33 @@ const blockSchema = z.discriminatedUnion("type", [
   aboutGalleryBlockSchema,
   projectsBannerBlockSchema,
   blogBannerBlockSchema,
+  z.object({
+    type: z.literal("careersHero"),
+    data: careersHeadingSchema.extend({ ...careersButtonFields, label: z.string().optional(), backgroundImage: z.string().optional() }),
+  }),
+  z.object({
+    type: z.literal("careersValues"),
+    data: careersHeadingSchema.extend({ ...careersButtonFields, values: z.array(careersHeadingSchema).optional() }),
+  }),
+  z.object({
+    type: z.literal("careersPositions"),
+    data: careersHeadingSchema.extend({
+      anchor: z.string().optional(), company: z.string().optional(), location: z.string().optional(),
+      email: careersEmailField, emptyMessage: z.string().optional(),
+      positions: z.array(careersHeadingSchema.extend({
+        location: z.string().optional(),
+        responsibilities: z.string().optional(),
+        qualifications: z.string().optional(),
+        applicationNote: z.string().optional(),
+      })).optional(),
+    }),
+  }),
+  z.object({
+    type: z.literal("careersApplication"),
+    data: careersHeadingSchema.extend({
+      anchor: z.string().optional(), email: careersEmailField, subject: z.string().optional(), buttonText: z.string().optional(),
+    }),
+  }),
 ]);
 
 const safeLandingFooterLink = (value, externalOnly = false) => {

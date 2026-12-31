@@ -2,8 +2,9 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { resolveAssetUrl } from '../../utils/assetResolver';
 
-const AboutBannerBlock = ({ title, breadcrumbText, backgroundImage }) => {
-  const bgImageUrl = resolveAssetUrl(backgroundImage, '/default-banner.png');
+const AboutBannerBlock = ({ title, breadcrumbText, backgroundImage, fallbackImage = '/default-banner.png', accentSeparator = false }) => {
+  const bgImageUrl = resolveAssetUrl(backgroundImage, fallbackImage);
+  const separatorColor = accentSeparator ? 'text-primary opacity-70' : 'text-white/70';
 
   return (
     <div className="relative w-full h-[300px] md:h-[380px] lg:h-[420px] flex items-center justify-center overflow-hidden bg-[#F3F4F6]">
@@ -26,7 +27,7 @@ const AboutBannerBlock = ({ title, breadcrumbText, backgroundImage }) => {
           <Link to="/" className="hover:text-[#3B82F6] transition-colors duration-200">
             Home
           </Link>
-          <span className="text-white/70 select-none px-1 text-xs sm:text-sm">&gt;</span>
+          <span className={`${separatorColor} select-none px-1 text-xs sm:text-sm`}>&gt;</span>
           <span className="text-white">{breadcrumbText || 'About Us'}</span>
         </div>
       </div>

@@ -4,7 +4,7 @@ import { Loader2, Save } from 'lucide-react';
 import apiClient from '../../../api/client';
 import FooterCustomization from '../../../components/admin/FooterCustomization';
 import { usePermission } from '../../../hooks/usePermission';
-import { getFooterLegalLinks, validateFooterLegalLinks } from '../../../config/footerLegalLinks';
+import { getFooterLegalLinks, placeFooterDisclaimer, validateFooterLegalLinks } from '../../../config/footerLegalLinks';
 
 const footerEndpoint = '/cms/section/homepage_footer';
 
@@ -61,9 +61,11 @@ const FooterSettingsForm = () => {
             ...(content && Object.keys(content).length > 0 ? content : defaultFooterData),
             linksTitle1: content?.linksTitle1 || defaultFooterData.linksTitle1,
             linksTitle2: content?.linksTitle2 || defaultFooterData.linksTitle2,
-            links1: content?.links1 ?? defaultFooterData.links1,
-            links2: content?.links2 ?? defaultFooterData.links2,
-            legalLinks: getFooterLegalLinks(content),
+            ...placeFooterDisclaimer({
+              links1: content?.links1 ?? defaultFooterData.links1,
+              links2: content?.links2 ?? defaultFooterData.links2,
+              legalLinks: getFooterLegalLinks(content),
+            }),
           };
           setFooterData(initialData);
           setSavedFooterData(initialData);
@@ -133,7 +135,8 @@ const FooterSettingsForm = () => {
     event.preventDefault();
     if (!footerData || saving || loading) return;
 
-    const legalError = validateFooterLegalLinks(footerData.legalLinks);
+    const content = { ...footerData, ...placeFooterDisclaimer(footerData) };
+    const legalError = validateFooterLegalLinks(content.legalLinks);
     if (legalError) {
       setSuccess(false);
       setErrorMsg(legalError);
@@ -145,8 +148,9 @@ const FooterSettingsForm = () => {
     setSuccess(false);
 
     try {
-      await apiClient.put(footerEndpoint, { content: footerData });
-      setSavedFooterData(footerData);
+      await apiClient.put(footerEndpoint, { content });
+      setFooterData(current => current === footerData ? content : current);
+      setSavedFooterData(content);
       setSuccess(true);
     } catch (error) {
       setErrorMsg(error.response?.data?.message || 'Failed to save footer settings. Please try again.');

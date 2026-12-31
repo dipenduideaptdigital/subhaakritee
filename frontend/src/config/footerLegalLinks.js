@@ -43,6 +43,24 @@ export function isSafeLegalLinkUrl(value) {
   }
 }
 
+export function placeFooterDisclaimer({ links1, links2, legalLinks }) {
+  const isDisclaimer = link => link?.label?.trim().toLowerCase() === 'disclaimer'
+    || /^\/disclaimer\/?(?:[?#].*)?$/i.test(link?.url?.trim() || '');
+  const hasDestination = link => isDisclaimer(link) && link.label?.trim() && isSafeLegalLinkUrl(link.url);
+  const disclaimer = legalLinks.find(hasDestination) || links2.find(hasDestination) || links1.find(hasDestination);
+  if (!disclaimer) return { links1, links2, legalLinks };
+
+  const legalIndex = legalLinks.indexOf(disclaimer);
+  const bottomLinks = legalLinks.filter((link, index) => !isDisclaimer(link) || index === legalIndex);
+  if (legalIndex === -1) bottomLinks.push({ label: disclaimer.label.trim(), url: disclaimer.url.trim() });
+
+  return {
+    links1: links1.filter(link => !isDisclaimer(link)),
+    links2: links2.filter(link => !isDisclaimer(link)),
+    legalLinks: bottomLinks,
+  };
+}
+
 export function validateFooterLegalLinks(links) {
   if (!Array.isArray(links)) return 'Legal links must be a list.';
   if (links.length > MAX_LEGAL_LINKS) return `Add at most ${MAX_LEGAL_LINKS} legal links.`;

@@ -85,7 +85,11 @@ const PageEditor = () => {
     { type: 'ctaSection', label: 'Call To Action (CTA) Section' },
     { type: 'contactBanner', label: 'Contact Us Banner' },
     { type: 'contactInfo', label: 'Contact Info & Form' },
-    { type: 'blogBanner', label: 'Blog Banner' }
+    { type: 'blogBanner', label: 'Blog Banner' },
+    { type: 'careersHero', label: 'Careers Hero' },
+    { type: 'careersValues', label: 'Careers Team Values' },
+    { type: 'careersPositions', label: 'Careers Open Positions' },
+    { type: 'careersApplication', label: 'Careers Application' },
   ];
 
   const [formData, setFormData] = useState({
@@ -189,6 +193,11 @@ const PageEditor = () => {
     let defaultData = {};
 
     switch (type) {
+      case 'careersHero':
+      case 'careersValues':
+      case 'careersPositions':
+      case 'careersApplication':
+        defaultData = structuredClone(puckConfig.components[type].defaultProps); break;
       case 'heroSectionTwo':
         defaultData = { ...puckConfig.components.heroSectionTwo.defaultProps }; break;
       case 'aboutSectionTwo':
